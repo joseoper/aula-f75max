@@ -1,3 +1,4 @@
+import AppKit
 import AulaDesignSystem
 import AulaKit
 import SwiftUI
@@ -13,10 +14,28 @@ struct DisplayView: View {
     @State private var frames: [DisplayEncoder.Frame] = []
     @State private var sourceFrameCount = 0
     @State private var fit: DisplayEncoder.FitMode = .fill
+    @State private var playbackSpeed: DisplayEncoder.PlaybackSpeed = .normalSpeed
+    @State private var crop: DisplayEncoder.CropTransform = .identity
     @State private var isImporting = false
     @State private var isDecoding = false
     @State private var decodeError: String?
     @State private var isDropTargeted = false
+    // EP1-2 library (BUG-3 restores the last pick from it on appear).
+    @State private var library = GifLibraryStore()
+    @State private var lastLibraryFileName: String?
+    @State private var favoritesOnly = false
+    @State private var didRestoreLastSelection = false
+    @State private var reencodeTask: Task<Void, Never>?
+    // Live drag state for pan & zoom (EP1-3); committed on gesture end.
+    @State private var panDragTranslation: CGSize = .zero
+    @State private var panDragStart: DisplayEncoder.CropTransform?
+
+    private enum DefaultsKey {
+        static let lastGIF = "display.lastGIFFileName.v1"
+        static let fitMode = "display.fitMode.v1"
+        static let playbackSpeed = "display.playbackSpeed.v1"
+        static let crop = "display.crop.v1"
+    }
 
     /// Measured on the F75 Max: about 145 ms per 4096-byte chunk over USB-C.
     private static let secondsPerChunk = 0.145
@@ -41,6 +60,8 @@ struct DisplayView: View {
                     preview
                     details(control: control)
                 }
+
+                libraryPanel
             }
             .padding(Spacing.xl)
             .pageContainer(.regular)
@@ -49,7 +70,16 @@ struct DisplayView: View {
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.gif, .png, .jpeg, .heic, .webP, .bmp, .tiff, .image]) { result in
             if case .success(let url) = result { load(url) }
         }
-        .onChange(of: fit) { reencode() }
+        .onChange(of: fit) {
+            persistDisplayDefaults()
+            reencode()
+        }
+        .onChange(of: playbackSpeed) {
+            persistDisplayDefaults()
+            reencode()
+        }
+        .onChange(of: crop.zoom) { scheduleReencode() }
+        .onAppear { restoreLastSelection() }
     }
 
     // MARK: Preview
@@ -71,6 +101,7 @@ struct DisplayView: View {
                     AnimatedFramesView(frames: frames)
                         .frame(width: 384, height: 384)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                        .offset(panDragTranslation)
                 }
             }
             .frame(width: 416, height: 416)
@@ -84,6 +115,7 @@ struct DisplayView: View {
                 return true
             } isTargeted: { isDropTargeted = $0 }
             .accessibilityLabel(frames.isEmpty ? "Screen preview, empty" : "Screen preview, \(frames.count) frames")
+            .gesture(panGesture)
 
             Text("Actual size on the keyboard: 128 × 128 pixels")
                 .font(Typography.caption)
@@ -112,6 +144,15 @@ struct DisplayView: View {
                         Text("Sizing").font(Typography.label).foregroundStyle(Palette.textSecondary)
                         StudioSegmentedControl(DisplayEncoder.FitMode.allCases, selection: $fit) { Text($0.title) }
                             .disabled(control.isUploading)
+                    }
+                    cropControls
+                    VStack(alignment: .leading, spacing: Spacing.xs) {
+                        Text("Playback speed").font(Typography.label).foregroundStyle(Palette.textSecondary)
+                        StudioSegmentedControl(DisplayEncoder.PlaybackSpeed.allCases, selection: $playbackSpeed) { Text($0.title) }
+                            .disabled(control.isUploading)
+                        Text("Delays under 30 ms are normalized to the 30 ms hardware minimum.")
+                            .font(Typography.caption)
+                            .foregroundStyle(Palette.textTertiary)
                     }
                     if let decodeError {
                         Callout(.danger, title: "Couldn't open this file", message: decodeError)
@@ -167,6 +208,162 @@ struct DisplayView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    // MARK: Pan & zoom (EP1-3)
+
+    @ViewBuilder
+    private var cropControls: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            StudioSlider(
+                "Zoom",
+                value: Binding(
+                    get: { crop.zoom },
+                    set: { crop = crop.with(zoom: $0) }
+                ),
+                in: DisplayEncoder.CropTransform.zoomRange,
+                format: { String(format: "%.1fx", $0) }
+            )
+            .disabled(frames.isEmpty || fit == .stretch)
+            HStack(spacing: Spacing.xs) {
+                Text("Pan: drag the preview")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.textTertiary)
+                Spacer()
+                if !crop.isIdentity {
+                    Text(String(format: "%.2f / %.2f", crop.panX, crop.panY))
+                        .font(Typography.caption.monospacedDigit())
+                        .foregroundStyle(Palette.textTertiary)
+                    Button("Reset crop") {
+                        crop = .identity
+                        persistDisplayDefaults()
+                        reencode()
+                    }
+                    .buttonStyle(.studioSecondary)
+                    .controlSize(.small)
+                    .disabled(store.control.isUploading)
+                }
+            }
+            if fit == .stretch {
+                Text("Crop is ignored while Stretch is selected.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.textTertiary)
+            }
+        }
+    }
+
+    private var panGesture: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { value in
+                guard !frames.isEmpty, fit != .stretch else { return }
+                if panDragStart == nil { panDragStart = crop }
+                panDragTranslation = value.translation
+            }
+            .onEnded { value in
+                guard let start = panDragStart, !frames.isEmpty, fit != .stretch else {
+                    panDragTranslation = .zero
+                    panDragStart = nil
+                    return
+                }
+                // Half the 384pt preview == pan 1.0, matching the preview scale.
+                crop = start.with(
+                    panX: start.panX + Double(value.translation.width) / 192,
+                    panY: start.panY + Double(value.translation.height) / 192
+                )
+                panDragTranslation = .zero
+                panDragStart = nil
+                persistDisplayDefaults()
+                reencode()
+            }
+    }
+
+    // MARK: GIF library (EP1-2)
+
+    private var libraryPanel: some View {
+        StudioCard(padding: Spacing.lg) {
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                SectionHeader("Mis GIFs", subtitle: "Imported images and GIFs, stored on this Mac") {
+                    HStack(spacing: Spacing.xs) {
+                        Button(favoritesOnly ? "Show all" : "Favourites only") {
+                            favoritesOnly.toggle()
+                        }
+                        .buttonStyle(.studioSecondary)
+                        .controlSize(.small)
+                        Button("Upload…") { isImporting = true }
+                            .buttonStyle(.studioSecondary)
+                            .controlSize(.small)
+                    }
+                }
+                let visible = library.sortedItems.filter { !favoritesOnly || $0.isFavorite }
+                if visible.isEmpty {
+                    Text(library.items.isEmpty
+                        ? "No GIFs yet. Upload one and it will be kept here."
+                        : "No favourites yet. Tap a star to favourite a GIF.")
+                        .font(Typography.body)
+                        .foregroundStyle(Palette.textSecondary)
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Spacing.sm)], spacing: Spacing.sm) {
+                        ForEach(visible) { item in
+                            libraryItem(item)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func libraryItem(_ item: GifLibraryStore.Item) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xxs) {
+            ZStack(alignment: .topTrailing) {
+                thumbnail(for: item)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 72)
+                    .background(Color.black, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                Button {
+                    library.toggleFavorite(id: item.id)
+                } label: {
+                    Image(systemName: item.isFavorite ? "star.fill" : "star")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(item.isFavorite ? Color.yellow : Color.white.opacity(0.85))
+                        .padding(6)
+                        .background(Color.black.opacity(0.45), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help(item.isFavorite ? "Remove favourite" : "Favourite")
+                .accessibilityLabel(item.isFavorite ? "Remove favourite" : "Favourite")
+                .padding(4)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { load(item) }
+            Text(item.displayName)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .overlay {
+            if item.fileName == lastLibraryFileName {
+                RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                    .strokeBorder(store.studioAccent, lineWidth: 2)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(item.isFavorite ? "\(item.displayName), favourite" : item.displayName)
+    }
+
+    @ViewBuilder
+    private func thumbnail(for item: GifLibraryStore.Item) -> some View {
+        if let data = library.thumbnailData(for: item), let image = NSImage(data: data) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.medium)
+                .scaledToFit()
+        } else {
+            Image(systemName: "photo")
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(.white.opacity(0.6))
+        }
+    }
+
     private var frameSummary: String {
         if sourceFrameCount > DisplayEncoder.maxFrames {
             return "\(frames.count) (sampled from \(sourceFrameCount))"
@@ -190,25 +387,61 @@ struct DisplayView: View {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         do {
-            sourceData = try Data(contentsOf: url)
+            let data = try Data(contentsOf: url)
+            // Keep a copy in the library (EP1-2); fall back to the raw data
+            // if the copy fails so the upload flow still works.
+            if let item = try? library.importItem(originalName: url.lastPathComponent, data: data) {
+                lastLibraryFileName = item.fileName
+            } else {
+                lastLibraryFileName = nil
+            }
+            sourceData = data
             fileName = url.lastPathComponent
             store.control.clearUploadStatus()
+            persistDisplayDefaults()
             reencode()
         } catch {
             decodeError = error.localizedDescription
         }
     }
 
+    private func load(_ item: GifLibraryStore.Item) {
+        guard let data = library.data(for: item) else {
+            decodeError = "That file is no longer in your library."
+            return
+        }
+        library.markUsed(id: item.id)
+        lastLibraryFileName = item.fileName
+        sourceData = data
+        fileName = item.displayName
+        store.control.clearUploadStatus()
+        persistDisplayDefaults()
+        reencode()
+    }
+
+    /// Debounced re-encode for continuous controls (zoom slider drags).
+    private func scheduleReencode() {
+        reencodeTask?.cancel()
+        reencodeTask = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            persistDisplayDefaults()
+            reencode()
+        }
+    }
+
     private func reencode() {
         guard let data = sourceData else { return }
         let fit = fit
+        let playbackSpeed = playbackSpeed
+        let crop = crop.clamped
         isDecoding = true
         decodeError = nil
         Task {
             let result = await Task.detached(priority: .userInitiated) { () -> Result<([DisplayEncoder.Frame], Int), Error> in
                 Result {
                     let count = CGImageSourceCreateWithData(data as CFData, nil).map(CGImageSourceGetCount) ?? 0
-                    return (try DisplayEncoder.frames(from: data, fit: fit), count)
+                    return (try DisplayEncoder.frames(from: data, fit: fit, playbackSpeed: playbackSpeed, crop: crop), count)
                 }
             }.value
             isDecoding = false
@@ -228,7 +461,48 @@ struct DisplayView: View {
         frames = []
         fileName = nil
         decodeError = nil
+        lastLibraryFileName = nil
+        UserDefaults.standard.removeObject(forKey: DefaultsKey.lastGIF)
         store.control.clearUploadStatus()
+    }
+
+    // MARK: Persistence (BUG-3)
+
+    /// Namespaced UserDefaults keys: last GIF (library-relative filename),
+    /// fit mode, playback speed factor and crop transform.
+    private func persistDisplayDefaults() {
+        let defaults = UserDefaults.standard
+        if let lastLibraryFileName {
+            defaults.set(lastLibraryFileName, forKey: DefaultsKey.lastGIF)
+        }
+        defaults.set(fit.rawValue, forKey: DefaultsKey.fitMode)
+        defaults.set(playbackSpeed.factor, forKey: DefaultsKey.playbackSpeed)
+        if let data = try? JSONEncoder().encode(crop.clamped) {
+            defaults.set(data, forKey: DefaultsKey.crop)
+        }
+    }
+
+    private func restoreLastSelection() {
+        guard !didRestoreLastSelection else { return }
+        didRestoreLastSelection = true
+        let defaults = UserDefaults.standard
+        if let raw = defaults.string(forKey: DefaultsKey.fitMode),
+           let restored = DisplayEncoder.FitMode(rawValue: raw) {
+            fit = restored
+        }
+        playbackSpeed = DisplayEncoder.PlaybackSpeed(rawValue: defaults.double(forKey: DefaultsKey.playbackSpeed)) ?? .normalSpeed
+        if let data = defaults.data(forKey: DefaultsKey.crop),
+           let restored = try? JSONDecoder().decode(DisplayEncoder.CropTransform.self, from: data) {
+            crop = restored.clamped
+        }
+        guard let last = defaults.string(forKey: DefaultsKey.lastGIF),
+              let item = library.item(forFileName: last),
+              let data = library.data(for: item) else { return }
+        library.markUsed(id: item.id)
+        lastLibraryFileName = item.fileName
+        sourceData = data
+        fileName = item.displayName
+        reencode()
     }
 
     private func upload() async {

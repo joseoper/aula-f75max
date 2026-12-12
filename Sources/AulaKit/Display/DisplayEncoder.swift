@@ -57,6 +57,49 @@ public enum DisplayEncoder {
         min(max(milliseconds, delayRange.lowerBound), delayRange.upperBound)
     }
 
+    /// Pan & zoom applied on top of a `FitMode` when drawing (EP1-3).
+    ///
+    /// `zoom` is clamped to 1...4 and `panX`/`panY` to -1...1 (negative pans
+    /// left/up). It composes with `.fit`/`.fill` by scaling the fitted draw
+    /// rect about its centre by `zoom`, then translating it by
+    /// `pan * max(0, (scaledSize - screenSize) / 2)` per axis — so panning
+    /// can never reveal a black edge the fitted image could have covered,
+    /// and an axis whose scaled size still fits inside the screen (e.g. the
+    /// letterboxed axis of `.fit` at 1x) simply does not pan.
+    /// `.stretch` ignores the crop entirely (the image always fills the
+    /// screen exactly, so there is nothing to pan or zoom).
+    public struct CropTransform: Equatable, Codable, Sendable {
+        public static let zoomRange = 1.0...4.0
+        public static let panRange = -1.0...1.0
+        public static let identity = CropTransform(zoom: 1, panX: 0, panY: 0)
+
+        public var zoom: Double
+        public var panX: Double
+        public var panY: Double
+
+        public init(zoom: Double = 1, panX: Double = 0, panY: Double = 0) {
+            self.zoom = min(max(zoom, Self.zoomRange.lowerBound), Self.zoomRange.upperBound)
+            self.panX = min(max(panX, Self.panRange.lowerBound), Self.panRange.upperBound)
+            self.panY = min(max(panY, Self.panRange.lowerBound), Self.panRange.upperBound)
+        }
+
+        public var isIdentity: Bool { clamped == .identity }
+
+        /// A copy with every component clamped to its documented range.
+        /// (Values assigned after `init` are re-clamped here, and the encoder
+        /// always draws using the clamped copy.)
+        public var clamped: CropTransform { CropTransform(zoom: zoom, panX: panX, panY: panY) }
+
+        public func with(zoom: Double? = nil, panX: Double? = nil, panY: Double? = nil) -> CropTransform {
+            CropTransform(zoom: zoom ?? self.zoom, panX: panX ?? self.panX, panY: panY ?? self.panY)
+        }
+
+        /// The rect to draw an `imageWidth`×`imageHeight` source into.
+        public func drawRect(imageWidth: Int, imageHeight: Int, fit: FitMode) -> CGRect {
+            DisplayEncoder.drawRect(imageWidth: imageWidth, imageHeight: imageHeight, fit: fit, crop: self)
+        }
+    }
+
     public enum FitMode: String, CaseIterable, Codable, Sendable, Identifiable {
         /// Whole image visible, letterboxed on black.
         case fit
@@ -120,7 +163,11 @@ public enum DisplayEncoder {
     /// `delayRange` (see `normalizedDelayMilliseconds`), so no frame ever
     /// carries a 0 ms or >500 ms delay — including accumulated delays from
     /// sampled-down frames, which saturate at 500 ms per emitted frame.
-    public static func frames(from data: Data, fit: FitMode, playbackSpeed: PlaybackSpeed = .normalSpeed) throws -> [Frame] {
+    ///
+    /// `crop` (EP1-3) is applied when drawing each frame; it defaults to
+    /// `.identity`, which reproduces the historical fit-only output exactly.
+    /// `.stretch` ignores `crop` (see `CropTransform`).
+    public static func frames(from data: Data, fit: FitMode, playbackSpeed: PlaybackSpeed = .normalSpeed, crop: CropTransform = .identity) throws -> [Frame] {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw EncoderError.unreadable }
         let totalCount = CGImageSourceGetCount(source)
         guard totalCount > 0 else { throw EncoderError.noFrames }
@@ -148,7 +195,7 @@ public enum DisplayEncoder {
                 didClearCanvas = true
             }
             canvas.interpolationQuality = .high
-            canvas.draw(image, in: drawRect(imageWidth: image.width, imageHeight: image.height, fit: fit))
+            canvas.draw(image, in: drawRect(imageWidth: image.width, imageHeight: image.height, fit: fit, crop: crop))
 
             if sampledSet.contains(index) {
                 guard let rendered = canvas.makeImage() else { continue }
@@ -202,13 +249,32 @@ public enum DisplayEncoder {
     }
 
     static func drawRect(imageWidth: Int, imageHeight: Int, fit: FitMode) -> CGRect {
+        drawRect(imageWidth: imageWidth, imageHeight: imageHeight, fit: fit, crop: .identity)
+    }
+
+    static func drawRect(imageWidth: Int, imageHeight: Int, fit: FitMode, crop: CropTransform) -> CGRect {
         let target = CGSize(width: width, height: height)
+        // Stretch always fills the screen exactly: crop is documented as ignored.
         guard fit != .stretch, imageWidth > 0, imageHeight > 0 else { return CGRect(origin: .zero, size: target) }
         let scaleX = target.width / CGFloat(imageWidth)
         let scaleY = target.height / CGFloat(imageHeight)
         let scale = fit == .fit ? min(scaleX, scaleY) : max(scaleX, scaleY)
-        let size = CGSize(width: CGFloat(imageWidth) * scale, height: CGFloat(imageHeight) * scale)
-        return CGRect(x: (target.width - size.width) / 2, y: (target.height - size.height) / 2, width: size.width, height: size.height)
+        let fittedSize = CGSize(width: CGFloat(imageWidth) * scale, height: CGFloat(imageHeight) * scale)
+        let fittedOrigin = CGPoint(x: (target.width - fittedSize.width) / 2, y: (target.height - fittedSize.height) / 2)
+        let crop = crop.clamped
+        guard !crop.isIdentity else { return CGRect(origin: fittedOrigin, size: fittedSize) }
+        let scaledSize = CGSize(width: fittedSize.width * crop.zoom, height: fittedSize.height * crop.zoom)
+        // Pan travel per axis: half the overflow past the screen, so the
+        // scaled image can slide to either edge but never past it.
+        let travelX = max(0, (scaledSize.width - target.width) / 2)
+        let travelY = max(0, (scaledSize.height - target.height) / 2)
+        let centre = CGPoint(x: fittedOrigin.x + fittedSize.width / 2, y: fittedOrigin.y + fittedSize.height / 2)
+        return CGRect(
+            x: centre.x - scaledSize.width / 2 + crop.panX * travelX,
+            y: centre.y - scaledSize.height / 2 + crop.panY * travelY,
+            width: scaledSize.width,
+            height: scaledSize.height
+        )
     }
 
     private static func delay(source: CGImageSource, index: Int) -> Int {
