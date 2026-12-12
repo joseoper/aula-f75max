@@ -100,6 +100,7 @@ public actor WiredKeyboardDriver {
         }
 
         var uploadStarted = false
+        var finishAttempted = false
         var acknowledged = 0
         let bytes = [UInt8](stream)
 
@@ -119,12 +120,20 @@ public actor WiredKeyboardDriver {
                 progress(UploadProgress(sentChunks: index + 1, totalChunks: chunkCount))
             }
 
+            // Mark before sending: if this attempt throws (or the task is
+            // cancelled mid-flight after the packet went out), the catch
+            // below must not send a second finish.
+            finishAttempted = true
             try await run(AulaWiredProtocol.displayUploadFinish)
             return acknowledged
         } catch {
-            if uploadStarted {
-                // Best-effort cleanup so the keyboard doesn't hang in display receive mode.
-                try? await run(AulaWiredProtocol.displayUploadFinish)
+            // Best-effort cleanup so the keyboard doesn't hang in display
+            // receive mode. Runs detached from the (possibly cancelled)
+            // caller, time-bounded, and swallows its own errors so the
+            // original error below is never masked. The deferred close of
+            // the display device above always runs.
+            await Self.bestEffortUploadFinish(uploadStarted: uploadStarted, finishAttempted: finishAttempted) {
+                try? await self.run(AulaWiredProtocol.displayUploadFinish)
             }
             close()
             throw error
@@ -141,6 +150,37 @@ public actor WiredKeyboardDriver {
             IOHIDDeviceClose(handle.device, IOOptionBits(kIOHIDOptionsTypeNone))
         }
         handle = nil
+    }
+
+    /// Default cap for the best-effort upload-finish cleanup. A healthy
+    /// finish is two 35 ms pauses plus two report calls; on a disconnected
+    /// device the IOHID calls return an error status promptly, so this is
+    /// only a backstop against a synchronous transfer that never returns.
+    static let uploadFinishTimeout: Duration = .seconds(2)
+
+    /// Sends exactly one best-effort `displayUploadFinish` after an upload
+    /// that started but never finished — on both the error path and the
+    /// cancellation path.
+    ///
+    /// The finish closure runs in a detached task, so a cancelled caller
+    /// cannot abort it (its `Task.sleep` pacing would throw immediately);
+    /// a race against `timeout` bounds how long the caller waits. If the
+    /// timeout wins, the detached attempt still runs to completion on the
+    /// actor, serialized behind any later command. Errors are the closure's
+    /// responsibility to swallow (`try?` at the call site); this helper
+    /// only guarantees the attempt happened exactly once, promptly.
+    static func bestEffortUploadFinish(
+        uploadStarted: Bool,
+        finishAttempted: Bool,
+        timeout: Duration = uploadFinishTimeout,
+        finish: @escaping @Sendable () async -> Void
+    ) async {
+        guard uploadStarted, !finishAttempted else { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let gate = OneShotGate(continuation)
+            Task.detached { await finish(); gate.resume() }
+            Task.detached { try? await Task.sleep(for: timeout); gate.resume() }
+        }
     }
 
     // MARK: - Transport
@@ -231,6 +271,19 @@ public actor WiredKeyboardDriver {
         ] as NSDictionary)
         guard let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> else { return nil }
         return devices.first
+    }
+}
+
+/// Resumes a continuation at most once, from whichever task wins a race.
+private final class OneShotGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    init(_ continuation: CheckedContinuation<Void, Never>) { self.continuation = continuation }
+
+    func resume() {
+        lock.lock(); let continuation = self.continuation; self.continuation = nil; lock.unlock()
+        continuation?.resume()
     }
 }
 

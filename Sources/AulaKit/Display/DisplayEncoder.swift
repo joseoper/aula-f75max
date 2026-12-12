@@ -17,6 +17,46 @@ public enum DisplayEncoder {
     public static let bytesPerFrame = width * height * 2
     public static let delayRange = 30...500
 
+    /// Playback speed multiplier for GIF/animation playback (EP1-4 / BUG-2).
+    /// The raw value is the speed factor: delays are divided by it before
+    /// being clamped to `delayRange`.
+    public enum PlaybackSpeed: Double, CaseIterable, Sendable {
+        case halfSpeed = 0.5
+        case normalSpeed = 1.0
+        case fastSpeed = 1.5
+        case doubleSpeed = 2.0
+
+        public var factor: Double { rawValue }
+
+        public var title: String {
+            switch self {
+            case .halfSpeed: "0.5x"
+            case .normalSpeed: "1.0x"
+            case .fastSpeed: "1.5x"
+            case .doubleSpeed: "2.0x"
+            }
+        }
+
+        /// `normalize(milliseconds / factor)`: 2x halves the delay, 0.5x doubles it.
+        /// The result always lies in `delayRange` (30...500 ms).
+        public func scaledDelayMilliseconds(_ milliseconds: Int) -> Int {
+            DisplayEncoder.normalizedDelayMilliseconds(Int((Double(milliseconds) / rawValue).rounded()))
+        }
+    }
+
+    /// Clamps a frame delay to the hardware range `delayRange` (30...500 ms).
+    ///
+    /// Policy for out-of-range values (the hardware minimum frame delay is
+    /// 30 ms — no lower limit is invented here): 0 and anything below 30 ms
+    /// (common in GIFs tuned for 60 fps) play back at 30 ms, so fast sources
+    /// stretch in duration rather than running at an unverified rate.
+    /// Anything above 500 ms — including delays accumulated while sampling
+    /// down a >255-frame source — saturates at 500 ms; the excess duration
+    /// cannot be represented in the 2 ms-unit delay byte and is dropped.
+    public static func normalizedDelayMilliseconds(_ milliseconds: Int) -> Int {
+        min(max(milliseconds, delayRange.lowerBound), delayRange.upperBound)
+    }
+
     public enum FitMode: String, CaseIterable, Codable, Sendable, Identifiable {
         /// Whole image visible, letterboxed on black.
         case fit
@@ -52,48 +92,79 @@ public enum DisplayEncoder {
         }
     }
 
+    /// Source-frame indices to emit for an animation of `totalCount` frames.
+    ///
+    /// At most `maxFrames` indices, strictly increasing, always starting at
+    /// frame 0 and ending at the last source frame. Above `maxFrames` the
+    /// indices are sampled uniformly with integer rounding (no floating
+    /// point, and duplicates are dropped defensively so the result can never
+    /// repeat or skip the final frame).
+    static func sampledFrameIndices(totalCount: Int) -> [Int] {
+        guard totalCount > 0 else { return [] }
+        let targetCount = min(totalCount, maxFrames)
+        guard targetCount > 1 else { return [0] }
+        var indices: [Int] = []
+        indices.reserveCapacity(targetCount)
+        for i in 0..<targetCount {
+            let index = (i * (totalCount - 1) + (targetCount - 1) / 2) / (targetCount - 1)
+            if index != indices.last { indices.append(index) }
+        }
+        return indices
+    }
+
     /// Decodes up to 255 frames and fits them to the screen.
     /// If the source has more than 255 frames, it samples them uniformly and accumulates delays
     /// so the entire animation plays through within the hardware frame limit.
-    public static func frames(from data: Data, fit: FitMode) throws -> [Frame] {
+    ///
+    /// Every emitted delay is scaled by `playbackSpeed` and clamped to
+    /// `delayRange` (see `normalizedDelayMilliseconds`), so no frame ever
+    /// carries a 0 ms or >500 ms delay — including accumulated delays from
+    /// sampled-down frames, which saturate at 500 ms per emitted frame.
+    public static func frames(from data: Data, fit: FitMode, playbackSpeed: PlaybackSpeed = .normalSpeed) throws -> [Frame] {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw EncoderError.unreadable }
         let totalCount = CGImageSourceGetCount(source)
         guard totalCount > 0 else { throw EncoderError.noFrames }
+        guard let canvas = makeContext() else { throw EncoderError.unreadable }
 
-        let targetCount = min(totalCount, maxFrames)
-        var sampledIndices = Set<Int>()
-        if totalCount <= maxFrames {
-            sampledIndices = Set(0..<totalCount)
-        } else {
-            for i in 0..<targetCount {
-                let sampleIndex = Int((Double(i) * Double(totalCount - 1) / Double(targetCount - 1)).rounded())
-                sampledIndices.insert(sampleIndex)
-            }
-        }
+        let sampled = sampledFrameIndices(totalCount: totalCount)
+        let sampledSet = Set(sampled)
 
-        var frames: [Frame] = []
-        frames.reserveCapacity(targetCount)
+        // Raw (unscaled, unclamped) delays are collected first so a leftover
+        // from a sampled frame that failed to render can be folded into the
+        // previous emitted frame instead of being lost.
+        var rawFrames: [(image: CGImage, delayMilliseconds: Int)] = []
+        rawFrames.reserveCapacity(sampled.count)
         // Animated images draw each frame over the previous one.
-        let canvas = makeContext()
         var accumulatedDelay = 0
+        var didClearCanvas = false
         for index in 0..<totalCount {
-            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil), let canvas else { continue }
-            if index == 0 {
+            // Count the delay even if this frame fails to decode, so its
+            // duration is carried into the next emitted frame.
+            accumulatedDelay += delay(source: source, index: index)
+            guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { continue }
+            if !didClearCanvas {
                 canvas.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
                 canvas.fill(CGRect(x: 0, y: 0, width: width, height: height))
+                didClearCanvas = true
             }
             canvas.interpolationQuality = .high
             canvas.draw(image, in: drawRect(imageWidth: image.width, imageHeight: image.height, fit: fit))
-            accumulatedDelay += delay(source: source, index: index)
 
-            if sampledIndices.contains(index) {
+            if sampledSet.contains(index) {
                 guard let rendered = canvas.makeImage() else { continue }
-                frames.append(Frame(image: rendered, delayMilliseconds: accumulatedDelay))
+                rawFrames.append((image: rendered, delayMilliseconds: accumulatedDelay))
                 accumulatedDelay = 0
             }
         }
-        guard !frames.isEmpty else { throw EncoderError.unreadable }
-        return frames
+        // Leftover only remains when the final sampled frame(s) failed to
+        // render; keep their duration on the last emitted frame.
+        if accumulatedDelay > 0, !rawFrames.isEmpty {
+            rawFrames[rawFrames.count - 1].1 += accumulatedDelay
+        }
+        guard !rawFrames.isEmpty else { throw EncoderError.unreadable }
+        return rawFrames.map {
+            Frame(image: $0.image, delayMilliseconds: playbackSpeed.scaledDelayMilliseconds($0.delayMilliseconds))
+        }
     }
 
     /// Builds the upload stream from fitted frames.
@@ -126,7 +197,7 @@ public enum DisplayEncoder {
 
     /// Delay in 2 ms units, clamped to 30–500 ms.
     public static func delayByte(milliseconds: Int) -> UInt8 {
-        let clamped = min(max(milliseconds, delayRange.lowerBound), delayRange.upperBound)
+        let clamped = normalizedDelayMilliseconds(milliseconds)
         return UInt8(clamping: Int((Double(clamped) / 2).rounded()))
     }
 
