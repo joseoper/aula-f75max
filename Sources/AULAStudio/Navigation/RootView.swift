@@ -73,7 +73,8 @@ struct RootView: View {
         case .lighting: LightingView()
         case .display: DisplayView()
         case .settings: SettingsView()
-        case .keymap, .macros, .profiles, .firmware: UpcomingFeatureView(section: section)
+        case .profiles: ProfilesView()
+        case .keymap, .macros, .firmware: UpcomingFeatureView(section: section)
         }
     }
 
