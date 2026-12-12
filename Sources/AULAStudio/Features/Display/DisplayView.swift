@@ -62,6 +62,8 @@ struct DisplayView: View {
                 }
 
                 libraryPanel
+
+                widgetsPanel(control: control)
             }
             .padding(Spacing.xl)
             .pageContainer(.regular)
@@ -273,6 +275,19 @@ struct DisplayView: View {
                 persistDisplayDefaults()
                 reencode()
             }
+    }
+
+    // MARK: System widget & watchfaces (EP4)
+
+    private func widgetsPanel(control: KeyboardControl) -> some View {
+        WidgetsPanel(
+            batteryPercent: store.displayedBatteryLevel.map(Double.init),
+            isDemo: store.isDemo,
+            isAvailable: control.isAvailable,
+            isUploading: control.isUploading,
+            unavailableReason: control.unavailableReason,
+            onSend: { framesToSend, label in await upload(framesToSend, label: label) }
+        )
     }
 
     // MARK: GIF library (EP1-2)
@@ -506,9 +521,16 @@ struct DisplayView: View {
     }
 
     private func upload() async {
-        let success = await store.control.uploadScreen(frames)
+        await upload(frames, label: fileName)
+    }
+
+    /// Shared upload path: GIFs and EP4 widgets/watchfaces both go through
+    /// `KeyboardControl.uploadScreen` (which encodes via
+    /// `DisplayEncoder.stream(for:)`), so progress/status/toasts match.
+    private func upload(_ framesToUpload: [DisplayEncoder.Frame], label: String?) async {
+        let success = await store.control.uploadScreen(framesToUpload)
         toasts.show(success
-            ? Toast(.success, "Screen updated", message: fileName)
+            ? Toast(.success, "Screen updated", message: label)
             : Toast(.error, "Upload didn't finish"))
     }
 }
