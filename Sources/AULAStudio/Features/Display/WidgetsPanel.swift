@@ -53,7 +53,7 @@ struct WidgetsPanel: View {
     var body: some View {
         StudioCard(padding: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                SectionHeader("System Widget & Watchfaces", subtitle: "Single 128 × 128 frames drawn from live system metrics and the current time") {
+                SectionHeader(String(localized: "System Widget & Watchfaces", bundle: .module), subtitle: String(localized: "Single 128 × 128 frames drawn from live system metrics and the current time", bundle: .module)) {
                     Button("Refresh") { refresh() }
                         .buttonStyle(.studioSecondary)
                         .controlSize(.small)
@@ -62,28 +62,28 @@ struct WidgetsPanel: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: Spacing.md)], spacing: Spacing.md) {
                     if let widgetFrame, let metrics {
                         previewCard(
-                            title: "System widget",
+                            title: String(localized: "System widget", bundle: .module),
                             detail: metricsDetail(metrics),
                             frame: widgetFrame,
-                            sendLabel: "System widget",
+                            sendLabel: String(localized: "System widget", bundle: .module),
                             freshFrame: { SystemWidgetRenderer.frame(metrics: sampleMetrics(), accent: accent) }
                         )
                     }
                     if let analogFrame {
                         previewCard(
-                            title: "Analog watch",
+                            title: String(localized: "Analog watch", bundle: .module),
                             detail: timeDetail(snapshotDate),
                             frame: analogFrame,
-                            sendLabel: "Analog watch",
+                            sendLabel: String(localized: "Analog watch", bundle: .module),
                             freshFrame: { WatchfaceRenderer.analogFrame(date: Date(), accent: accent) }
                         )
                     }
                     if let digitalFrame {
                         previewCard(
-                            title: "Digital watch",
+                            title: String(localized: "Digital watch", bundle: .module),
                             detail: timeDetail(snapshotDate),
                             frame: digitalFrame,
-                            sendLabel: "Digital watch",
+                            sendLabel: String(localized: "Digital watch", bundle: .module),
                             freshFrame: { WatchfaceRenderer.digitalFrame(date: Date(), accent: accent) }
                         )
                     }
@@ -132,7 +132,7 @@ struct WidgetsPanel: View {
             .frame(maxWidth: .infinity)
             .frame(height: 144)
             .clipShape(RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .accessibilityLabel("\(title) preview")
+            .accessibilityLabel(String(localized: "\(title) preview", bundle: .module))
 
             Text(title)
                 .font(Typography.label)
@@ -149,7 +149,7 @@ struct WidgetsPanel: View {
             }
             .buttonStyle(.studioPrimary)
             .disabled(!isAvailable || isUploading)
-            .accessibilityLabel("Send \(title) to keyboard")
+            .accessibilityLabel(String(localized: "Send \(title) to keyboard", bundle: .module))
         }
         .padding(Spacing.sm)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))

@@ -64,7 +64,7 @@ public struct HexColorField: View {
             .onChange(of: isFocused) { _, focused in
                 if !focused { commit() }
             }
-            .accessibilityLabel("Hex color")
+            .accessibilityLabel(String(localized: "Hex color", bundle: .module))
     }
 
     private func commit() {
@@ -109,8 +109,8 @@ public struct HueStrip: View {
         }
         .frame(height: 18)
         .accessibilityElement()
-        .accessibilityLabel("Hue")
-        .accessibilityValue("\(Int(hue)) degrees")
+        .accessibilityLabel(String(localized: "Hue", bundle: .module))
+        .accessibilityValue(String(localized: "\(Int(hue)) degrees", bundle: .module))
         .accessibilityAdjustableAction { direction in
             hue = (hue + (direction == .increment ? 10 : -10) + 360).truncatingRemainder(dividingBy: 360)
         }

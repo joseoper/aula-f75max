@@ -70,7 +70,7 @@ struct DashboardView: View {
                 HStack(spacing: Spacing.xs) {
                     StatusPill(connectionLabel, state: store.isConnected ? .connected : .disconnected)
                     if store.isDemo {
-                        StatusPill("Demo", state: .warning)
+                        StatusPill(String(localized: "Demo", bundle: .module), state: .warning)
                     }
                     Toggle(isOn: Binding(get: { router.showsKeyTester }, set: { router.showsKeyTester = $0 })) {
                         Label("Key Tester", systemImage: "keyboard.badge.eye")
@@ -86,8 +86,8 @@ struct DashboardView: View {
     }
 
     private var connectionLabel: String {
-        guard let primary = store.primary else { return "Not connected" }
-        return "Connected · \(primary.kind.title)"
+        guard let primary = store.primary else { return String(localized: "Not connected", bundle: .module) }
+        return String(localized: "Connected · \(primary.kind.title)", bundle: .module)
     }
 
     private struct Notice: Identifiable {
@@ -112,8 +112,8 @@ struct DashboardView: View {
         return Notice(
             id: critical ? "battery.critical" : "battery.low",
             tone: critical ? .danger : .warning,
-            title: "Battery at \(level)%",
-            message: "Plug in the USB-C cable to charge. Turning lighting off or lowering brightness makes the battery last much longer."
+            title: String(localized: "Battery at \(level)%", bundle: .module),
+            message: String(localized: "Plug in the USB-C cable to charge. Turning lighting off or lowering brightness makes the battery last much longer.", bundle: .module)
         )
     }
 
@@ -122,16 +122,16 @@ struct DashboardView: View {
             return Notice(
                 id: "connection.none",
                 tone: .info,
-                title: "Connect your F75 Max",
-                message: "Plug in USB-C, insert the 2.4G receiver, or pair over Bluetooth. AULA Studio picks it up automatically, no restart needed."
+                title: String(localized: "Connect your F75 Max", bundle: .module),
+                message: String(localized: "Plug in USB-C, insert the 2.4G receiver, or pair over Bluetooth. AULA Studio picks it up automatically, no restart needed.", bundle: .module)
             )
         }
         if primary.kind == .bluetooth {
             return Notice(
                 id: "connection.bluetooth",
                 tone: .info,
-                title: "Connected over Bluetooth",
-                message: "Live keys, knob and battery work over Bluetooth. To change lighting, the screen or keyboard settings, plug in the USB-C cable; the keyboard doesn't accept changes over Bluetooth. It keeps them when you switch back."
+                title: String(localized: "Connected over Bluetooth", bundle: .module),
+                message: String(localized: "Live keys, knob and battery work over Bluetooth. To change lighting, the screen or keyboard settings, plug in the USB-C cable; the keyboard doesn't accept changes over Bluetooth. It keeps them when you switch back.", bundle: .module)
             )
         }
         return nil
@@ -143,10 +143,10 @@ struct DashboardView: View {
         return Notice(
             id: "inputMonitoring",
             tone: .info,
-            title: "Enable live key preview",
-            message: "Allow Input Monitoring so the on-screen keyboard can mirror your key presses and knob turns. AULA Studio never records or stores what you type."
-                + (denied ? " Turn on AULA Studio (or your terminal, if you launched from one), then come back." : ""),
-            actionTitle: denied ? "Open Settings" : "Allow",
+            title: String(localized: "Enable live key preview", bundle: .module),
+            message: String(localized: "Allow Input Monitoring so the on-screen keyboard can mirror your key presses and knob turns. AULA Studio never records or stores what you type.", bundle: .module)
+                + (denied ? String(localized: " Turn on AULA Studio (or your terminal, if you launched from one), then come back.", bundle: .module) : ""),
+            actionTitle: denied ? String(localized: "Open Settings", bundle: .module) : String(localized: "Allow", bundle: .module),
             action: { [store] in store.requestInputMonitoring() }
         )
     }
@@ -160,53 +160,53 @@ struct DashboardView: View {
 
         return LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: Spacing.md)], spacing: Spacing.md) {
             StatCard(
-                "Keyboard",
-                value: primary?.productName ?? "Not connected",
-                detail: primary.map { "\($0.endpoints.count) HID interface\($0.endpoints.count == 1 ? "" : "s")" },
+                String(localized: "Keyboard", bundle: .module),
+                value: primary?.productName ?? String(localized: "Not connected", bundle: .module),
+                detail: primary.map { $0.endpoints.count == 1 ? String(localized: "\($0.endpoints.count) HID interface", bundle: .module) : String(localized: "\($0.endpoints.count) HID interfaces", bundle: .module) },
                 symbol: "keyboard"
             )
             StatCard(
-                "Connection",
-                value: primary?.kind.title ?? "None",
-                detail: primary.map { $0.hasConfigurationChannel ? "Configuration available" : ($0.kind == .bluetooth ? "Keys, knob and battery" : "Keystrokes only") },
+                String(localized: "Connection", bundle: .module),
+                value: primary?.kind.title ?? String(localized: "None", bundle: .module),
+                detail: primary.map { $0.hasConfigurationChannel ? String(localized: "Configuration available", bundle: .module) : ($0.kind == .bluetooth ? String(localized: "Keys, knob and battery", bundle: .module) : String(localized: "Keystrokes only", bundle: .module)) },
                 symbol: primary?.kind.symbolName ?? "cable.connector.slash",
                 tint: primary == nil ? Palette.danger : Palette.success
             )
             StatCard(
-                "Keyboard Clock",
-                value: store.control.lastClockSync.map { TimeFormatPreference(rawValue: timeFormat)?.string(from: $0) ?? "" } ?? "Not synced",
-                detail: store.control.lastClockSync.map { Calendar.current.isDateInToday($0) ? "Synced today" : "Synced \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Syncs when you plug in USB-C",
+                String(localized: "Keyboard Clock", bundle: .module),
+                value: store.control.lastClockSync.map { TimeFormatPreference(rawValue: timeFormat)?.string(from: $0) ?? "" } ?? String(localized: "Not synced", bundle: .module),
+                detail: store.control.lastClockSync.map { Calendar.current.isDateInToday($0) ? String(localized: "Synced today", bundle: .module) : String(localized: "Synced \($0.formatted(date: .abbreviated, time: .omitted))", bundle: .module) } ?? String(localized: "Syncs when you plug in USB-C", bundle: .module),
                 symbol: "clock"
             )
             StatCard(
-                "Lighting",
+                String(localized: "Lighting", bundle: .module),
                 value: lighting.mode.title,
-                detail: lighting.multicolor ? "Multicolor" : lighting.color.hexString,
+                detail: lighting.multicolor ? String(localized: "Multicolor", bundle: .module) : lighting.color.hexString,
                 symbol: lighting.mode.symbolName,
                 tint: Color(rgb: lighting.color)
             )
-            StatCard("Brightness", value: "\(lighting.brightness * 20)%", detail: "Level \(lighting.brightness) of 5", symbol: "sun.max")
+            StatCard(String(localized: "Brightness", bundle: .module), value: "\(lighting.brightness * 20)%", detail: String(localized: "Level \(lighting.brightness) of 5", bundle: .module), symbol: "sun.max")
             StatCard(
-                "Polling Rate",
+                String(localized: "Polling Rate", bundle: .module),
                 value: primary?.kind.ratedPollingRate ?? unknown,
-                detail: primary?.kind == .bluetooth ? "Set by the Bluetooth link" : "Manufacturer rating",
+                detail: primary?.kind == .bluetooth ? String(localized: "Set by the Bluetooth link", bundle: .module) : String(localized: "Manufacturer rating", bundle: .module),
                 symbol: "waveform.path"
             )
             StatCard(
-                "Firmware",
+                String(localized: "Firmware", bundle: .module),
                 value: firmwareValue ?? unknown,
                 detail: firmwareDetail,
                 symbol: "cpu"
             )
             StatCard(
-                "Sleep Timer",
+                String(localized: "Sleep Timer", bundle: .module),
                 value: store.control.settings.sleepTime.title,
-                detail: "Change in Settings → Keyboard",
+                detail: String(localized: "Change in Settings → Keyboard", bundle: .module),
                 symbol: "moon.zzz"
             )
             StatCard(
-                "Key Response",
-                value: "Level \(store.control.settings.responseLevel)",
+                String(localized: "Key Response", bundle: .module),
+                value: String(localized: "Level \(store.control.settings.responseLevel)", bundle: .module),
                 detail: KeyboardSettings.latencyDescription(level: store.control.settings.responseLevel).components(separatedBy: " · ").first,
                 symbol: "timer"
             )
@@ -223,9 +223,9 @@ struct DashboardView: View {
 
     private var firmwareDetail: String {
         if let revision = store.bluetoothInfo?.softwareRevision, let date = revision.split(separator: " ").first, revision.contains(" ") {
-            return "Built \(date)"
+            return String(localized: "Built \(date)", bundle: .module)
         }
-        return "Reported HID device version"
+        return String(localized: "Reported HID device version", bundle: .module)
     }
 
 }

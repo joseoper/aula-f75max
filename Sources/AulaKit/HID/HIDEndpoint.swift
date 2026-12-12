@@ -93,6 +93,21 @@ public struct HIDEndpoint: Identifiable, Hashable, Sendable {
         public var isConfigurationChannel: Bool {
             self == .command || self == .raw || self == .display
         }
+
+        /// Localized display name; `rawValue` stays the stable English identifier.
+        public var title: String {
+            switch self {
+            case .keyboard: String(localized: "Keyboard", bundle: .module)
+            case .consumer: String(localized: "Media / Knob", bundle: .module)
+            case .mouse: String(localized: "Mouse", bundle: .module)
+            case .systemControl: String(localized: "System Control", bundle: .module)
+            case .command: String(localized: "Vendor Command", bundle: .module)
+            case .raw: String(localized: "Vendor Raw", bundle: .module)
+            case .display: String(localized: "Display Stream", bundle: .module)
+            case .vendor: String(localized: "Vendor", bundle: .module)
+            case .other: String(localized: "Other", bundle: .module)
+            }
+        }
     }
 }
 
@@ -103,9 +118,9 @@ public enum ConnectionKind: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .wired: "USB-C"
-        case .dongle: "2.4G Receiver"
-        case .bluetooth: "Bluetooth"
+        case .wired: String(localized: "USB-C", bundle: .module)
+        case .dongle: String(localized: "2.4G Receiver", bundle: .module)
+        case .bluetooth: String(localized: "Bluetooth", bundle: .module)
         }
     }
 
@@ -120,8 +135,8 @@ public enum ConnectionKind: String, Codable, Sendable, CaseIterable {
     /// Manufacturer-rated polling rate for this link.
     public var ratedPollingRate: String {
         switch self {
-        case .wired, .dongle: "1000 Hz"
-        case .bluetooth: "BLE interval"
+        case .wired, .dongle: String(localized: "1000 Hz", bundle: .module)
+        case .bluetooth: String(localized: "BLE interval", bundle: .module)
         }
     }
 
@@ -152,18 +167,20 @@ public struct DeviceCapabilities: OptionSet, Hashable, Sendable {
     public static let factoryReset = DeviceCapabilities(rawValue: 1 << 8)
     public static let firmwareUpdate = DeviceCapabilities(rawValue: 1 << 9)
 
-    public static let all: [(DeviceCapabilities, String)] = [
-        (.keyEvents, "Live key events"),
-        (.lighting, "Lighting"),
-        (.display, "Display upload"),
-        (.battery, "Battery level"),
-        (.performance, "Response & sleep"),
-        (.gameMode, "Game Mode"),
-        (.clockSync, "Clock sync"),
-        (.keymap, "Keymap"),
-        (.factoryReset, "Factory reset"),
-        (.firmwareUpdate, "Firmware update"),
-    ]
+    public static var all: [(DeviceCapabilities, String)] {
+        [
+            (.keyEvents, String(localized: "Live key events", bundle: .module)),
+            (.lighting, String(localized: "Lighting", bundle: .module)),
+            (.display, String(localized: "Display upload", bundle: .module)),
+            (.battery, String(localized: "Battery level", bundle: .module)),
+            (.performance, String(localized: "Response & sleep", bundle: .module)),
+            (.gameMode, String(localized: "Game Mode", bundle: .module)),
+            (.clockSync, String(localized: "Clock sync", bundle: .module)),
+            (.keymap, String(localized: "Keymap", bundle: .module)),
+            (.factoryReset, String(localized: "Factory reset", bundle: .module)),
+            (.firmwareUpdate, String(localized: "Firmware update", bundle: .module)),
+        ]
+    }
 }
 
 /// One physical keyboard, grouped from its endpoints.

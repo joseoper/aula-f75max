@@ -53,7 +53,7 @@ struct DisplayView: View {
                 }
 
                 if let reason = control.unavailableReason {
-                    Callout(.info, title: "Connect USB-C to upload", message: reason)
+                    Callout(.info, title: String(localized: "Connect USB-C to upload", bundle: .module), message: reason)
                 }
 
                 HStack(alignment: .top, spacing: Spacing.xl) {
@@ -116,7 +116,7 @@ struct DisplayView: View {
                 load(url)
                 return true
             } isTargeted: { isDropTargeted = $0 }
-            .accessibilityLabel(frames.isEmpty ? "Screen preview, empty" : "Screen preview, \(frames.count) frames")
+            .accessibilityLabel(frames.isEmpty ? String(localized: "Screen preview, empty", bundle: .module) : String(localized: "Screen preview, \(frames.count) frames", bundle: .module))
             .gesture(panGesture)
 
             Text("Actual size on the keyboard: 128 × 128 pixels")
@@ -131,7 +131,7 @@ struct DisplayView: View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             StudioCard(padding: Spacing.lg) {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    SectionHeader("Image", subtitle: fileName ?? "PNG, JPEG, GIF, HEIC, WebP, BMP or TIFF")
+                    SectionHeader(String(localized: "Image", bundle: .module), subtitle: fileName ?? String(localized: "PNG, JPEG, GIF, HEIC, WebP, BMP or TIFF", bundle: .module))
                     HStack(spacing: Spacing.xs) {
                         Button(frames.isEmpty ? "Choose File…" : "Choose Another…") { isImporting = true }
                             .buttonStyle(.studioSecondary)
@@ -157,13 +157,13 @@ struct DisplayView: View {
                             .foregroundStyle(Palette.textTertiary)
                     }
                     if let decodeError {
-                        Callout(.danger, title: "Couldn't open this file", message: decodeError)
+                        Callout(.danger, title: String(localized: "Couldn't open this file", bundle: .module), message: decodeError)
                     }
                     if !frames.isEmpty {
                         VStack(spacing: Spacing.xs) {
-                            PropertyRow("Frames", value: frameSummary)
-                            PropertyRow("Length", value: String(format: "%.1f s", Double(frames.map(\.delayMilliseconds).reduce(0, +)) / 1000))
-                            PropertyRow("Upload time", value: uploadEstimate)
+                            PropertyRow(String(localized: "Frames", bundle: .module), value: frameSummary)
+                            PropertyRow(String(localized: "Length", bundle: .module), value: String(format: "%.1f s", Double(frames.map(\.delayMilliseconds).reduce(0, +)) / 1000))
+                            PropertyRow(String(localized: "Upload time", bundle: .module), value: uploadEstimate)
                         }
                     }
                 }
@@ -171,14 +171,14 @@ struct DisplayView: View {
 
             StudioCard(padding: Spacing.lg) {
                 VStack(alignment: .leading, spacing: Spacing.md) {
-                    SectionHeader("Upload")
+                    SectionHeader(String(localized: "Upload", bundle: .module))
                     if let upload = control.upload {
                         ProgressView(value: upload.fraction)
                         HStack {
-                            Text("\(Int(upload.fraction * 100))% · \(upload.sent) of \(upload.total) parts")
+                            Text(String(localized: "\(Int(upload.fraction * 100))% · \(upload.sent) of \(upload.total) parts", bundle: .module))
                             Spacer()
                             if let remaining = upload.remaining {
-                                Text("About \(Self.format(seconds: remaining)) left")
+                                Text(String(localized: "About \(Self.format(seconds: remaining)) left", bundle: .module))
                             }
                         }
                         .font(Typography.caption)
@@ -197,9 +197,9 @@ struct DisplayView: View {
 
                         switch control.uploadStatus {
                         case .done:
-                            Callout(.success, title: "On your keyboard", message: "The keyboard confirmed every part of the upload.")
+                            Callout(.success, title: String(localized: "On your keyboard", bundle: .module), message: String(localized: "The keyboard confirmed every part of the upload.", bundle: .module))
                         case .failed(let message):
-                            Callout(.danger, title: "Upload didn't finish", message: message)
+                            Callout(.danger, title: String(localized: "Upload didn't finish", bundle: .module), message: message)
                         default:
                             EmptyView()
                         }
@@ -216,7 +216,7 @@ struct DisplayView: View {
     private var cropControls: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
             StudioSlider(
-                "Zoom",
+                String(localized: "Zoom", bundle: .module),
                 value: Binding(
                     get: { crop.zoom },
                     set: { crop = crop.with(zoom: $0) }
@@ -295,7 +295,7 @@ struct DisplayView: View {
     private var libraryPanel: some View {
         StudioCard(padding: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                SectionHeader("Mis GIFs", subtitle: "Imported images and GIFs, stored on this Mac") {
+                SectionHeader(String(localized: "Mis GIFs", bundle: .module), subtitle: String(localized: "Imported images and GIFs, stored on this Mac", bundle: .module)) {
                     HStack(spacing: Spacing.xs) {
                         Button(favoritesOnly ? "Show all" : "Favourites only") {
                             favoritesOnly.toggle()
@@ -343,8 +343,8 @@ struct DisplayView: View {
                         .background(Color.black.opacity(0.45), in: Circle())
                 }
                 .buttonStyle(.plain)
-                .help(item.isFavorite ? "Remove favourite" : "Favourite")
-                .accessibilityLabel(item.isFavorite ? "Remove favourite" : "Favourite")
+                .help(item.isFavorite ? String(localized: "Remove favourite", bundle: .module) : String(localized: "Favourite", bundle: .module))
+                .accessibilityLabel(item.isFavorite ? String(localized: "Remove favourite", bundle: .module) : String(localized: "Favourite", bundle: .module))
                 .padding(4)
             }
             .contentShape(Rectangle())
@@ -362,7 +362,7 @@ struct DisplayView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(item.isFavorite ? "\(item.displayName), favourite" : item.displayName)
+        .accessibilityLabel(item.isFavorite ? String(localized: "\(item.displayName), favourite", bundle: .module) : item.displayName)
     }
 
     @ViewBuilder
@@ -381,7 +381,7 @@ struct DisplayView: View {
 
     private var frameSummary: String {
         if sourceFrameCount > DisplayEncoder.maxFrames {
-            return "\(frames.count) (sampled from \(sourceFrameCount))"
+            return String(localized: "\(frames.count) (sampled from \(sourceFrameCount))", bundle: .module)
         }
         return "\(frames.count)"
     }
@@ -389,11 +389,11 @@ struct DisplayView: View {
     private var uploadEstimate: String {
         let bytes = DisplayEncoder.headerLength + frames.count * DisplayEncoder.bytesPerFrame
         let chunks = (bytes + DisplayEncoder.chunkLength - 1) / DisplayEncoder.chunkLength
-        return "About " + Self.format(seconds: Double(chunks) * Self.secondsPerChunk)
+        return String(localized: "About \(Self.format(seconds: Double(chunks) * Self.secondsPerChunk))", bundle: .module)
     }
 
     private static func format(seconds: Double) -> String {
-        seconds < 60 ? "\(max(1, Int(seconds.rounded()))) s" : "\(Int(seconds) / 60) min \(Int(seconds) % 60) s"
+        seconds < 60 ? String(localized: "\(max(1, Int(seconds.rounded()))) s", bundle: .module) : String(localized: "\(Int(seconds) / 60) min \(Int(seconds) % 60) s", bundle: .module)
     }
 
     // MARK: Actions
@@ -422,7 +422,7 @@ struct DisplayView: View {
 
     private func load(_ item: GifLibraryStore.Item) {
         guard let data = library.data(for: item) else {
-            decodeError = "That file is no longer in your library."
+            decodeError = String(localized: "That file is no longer in your library.", bundle: .module)
             return
         }
         library.markUsed(id: item.id)
@@ -530,8 +530,8 @@ struct DisplayView: View {
     private func upload(_ framesToUpload: [DisplayEncoder.Frame], label: String?) async {
         let success = await store.control.uploadScreen(framesToUpload)
         toasts.show(success
-            ? Toast(.success, "Screen updated", message: label)
-            : Toast(.error, "Upload didn't finish"))
+            ? Toast(.success, String(localized: "Screen updated", bundle: .module), message: label)
+            : Toast(.error, String(localized: "Upload didn't finish", bundle: .module)))
     }
 }
 

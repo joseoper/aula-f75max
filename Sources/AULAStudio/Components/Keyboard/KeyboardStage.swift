@@ -78,7 +78,7 @@ struct KeyboardStage: View {
         }
         .aspectRatio(totalWidth / totalHeight, contentMode: .fit)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(store.layout.name) keyboard")
+        .accessibilityLabel(String(localized: "\(store.layout.name) keyboard", bundle: .module))
     }
 
     // MARK: - Case

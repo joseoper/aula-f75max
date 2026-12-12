@@ -116,7 +116,7 @@ final class ProfileStore {
     func duplicate(id: UUID) -> KeyboardProfile? {
         guard let source = profiles.first(where: { $0.id == id }) else { return nil }
         let copy = KeyboardProfile(
-            name: uniqueName("\(source.name) Copy"),
+            name: uniqueName(String(localized: "\(source.name) Copy", bundle: .module)),
             isBuiltIn: false,
             lighting: source.lighting,
             keyboardSettings: source.keyboardSettings
@@ -166,7 +166,7 @@ final class ProfileStore {
             try data.write(to: fileURL, options: .atomic)
             lastError = nil
         } catch {
-            lastError = "Profiles couldn't be saved: \(error.localizedDescription)"
+            lastError = String(localized: "Profiles couldn't be saved: \(error.localizedDescription)", bundle: .module)
         }
     }
 

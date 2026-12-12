@@ -136,8 +136,8 @@ public struct Callout: View {
                         .font(.system(size: 11, weight: .semibold))
                 }
                 .buttonStyle(.studioIcon)
-                .help("Hide")
-                .accessibilityLabel("Hide \(title)")
+                .help(String(localized: "Hide", bundle: .module))
+                .accessibilityLabel(String(localized: "Hide \(title)", bundle: .module))
                 .padding(.top, -Spacing.xxs)
                 .padding(.trailing, -Spacing.xxs)
             }

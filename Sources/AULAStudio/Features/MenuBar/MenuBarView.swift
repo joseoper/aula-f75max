@@ -19,7 +19,7 @@ struct MenuBarView: View {
                     .background(Palette.surfaceSunken, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(store.primary?.productName ?? store.layout.name).font(Typography.headline)
-                    Text(store.primary.map { "Connected · \($0.kind.title)" } ?? "Not connected")
+                    Text(store.primary.map { String(localized: "Connected · \($0.kind.title)", bundle: .module) } ?? String(localized: "Not connected", bundle: .module))
                         .font(Typography.caption)
                         .foregroundStyle(store.isConnected ? Palette.success : Palette.textSecondary)
                 }
@@ -34,7 +34,7 @@ struct MenuBarView: View {
                 }
             }
 
-            StudioSlider("Brightness", level: $store.lighting.brightness, in: LightingSettings.levelRange) { "\($0 * 20)%" }
+            StudioSlider(String(localized: "Brightness", bundle: .module), level: $store.lighting.brightness, in: LightingSettings.levelRange) { "\($0 * 20)%" }
 
             Picker("Effect", selection: $store.lighting.mode) {
                 ForEach(LightingMode.allCases) { mode in

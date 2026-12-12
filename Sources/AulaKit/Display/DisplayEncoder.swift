@@ -30,10 +30,10 @@ public enum DisplayEncoder {
 
         public var title: String {
             switch self {
-            case .halfSpeed: "0.5x"
-            case .normalSpeed: "1.0x"
-            case .fastSpeed: "1.5x"
-            case .doubleSpeed: "2.0x"
+            case .halfSpeed: String(localized: "0.5x", bundle: .module)
+            case .normalSpeed: String(localized: "1.0x", bundle: .module)
+            case .fastSpeed: String(localized: "1.5x", bundle: .module)
+            case .doubleSpeed: String(localized: "2.0x", bundle: .module)
             }
         }
 
@@ -110,9 +110,9 @@ public enum DisplayEncoder {
         public var id: String { rawValue }
         public var title: String {
             switch self {
-            case .fit: "Fit"
-            case .fill: "Fill"
-            case .stretch: "Stretch"
+            case .fit: String(localized: "Fit", bundle: .module)
+            case .fill: String(localized: "Fill", bundle: .module)
+            case .stretch: String(localized: "Stretch", bundle: .module)
             }
         }
     }
@@ -129,8 +129,8 @@ public enum DisplayEncoder {
 
         public var errorDescription: String? {
             switch self {
-            case .unreadable: "The file isn't an image AULA Studio can read."
-            case .noFrames: "The image has no frames."
+            case .unreadable: String(localized: "The file isn't an image AULA Studio can read.", bundle: .module)
+            case .noFrames: String(localized: "The image has no frames.", bundle: .module)
             }
         }
     }

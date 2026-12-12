@@ -8,14 +8,14 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .dashboard: "Dashboard"
-        case .lighting: "Lighting"
-        case .display: "Display"
-        case .keymap: "Keymap"
-        case .macros: "Macros"
-        case .profiles: "Profiles"
-        case .firmware: "Firmware"
-        case .settings: "Settings"
+        case .dashboard: String(localized: "Dashboard", bundle: .module)
+        case .lighting: String(localized: "Lighting", bundle: .module)
+        case .display: String(localized: "Display", bundle: .module)
+        case .keymap: String(localized: "Keymap", bundle: .module)
+        case .macros: String(localized: "Macros", bundle: .module)
+        case .profiles: String(localized: "Profiles", bundle: .module)
+        case .firmware: String(localized: "Firmware", bundle: .module)
+        case .settings: String(localized: "Settings", bundle: .module)
         }
     }
 

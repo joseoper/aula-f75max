@@ -37,9 +37,9 @@ enum TimeFormatPreference: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: "System"
-        case .twelveHour: "12-hour"
-        case .twentyFourHour: "24-hour"
+        case .system: String(localized: "System", bundle: .module)
+        case .twelveHour: String(localized: "12-hour", bundle: .module)
+        case .twentyFourHour: String(localized: "24-hour", bundle: .module)
         }
     }
 
@@ -63,5 +63,11 @@ enum AppearancePreference: String, CaseIterable, Identifiable {
     case system, light, dark
 
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String {
+        switch self {
+        case .system: String(localized: "System", bundle: .module)
+        case .light: String(localized: "Light", bundle: .module)
+        case .dark: String(localized: "Dark", bundle: .module)
+        }
+    }
 }

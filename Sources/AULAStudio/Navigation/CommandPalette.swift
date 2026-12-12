@@ -23,51 +23,51 @@ struct CommandPalette: View {
 
     private var commands: [Command] {
         var result: [Command] = AppSection.allCases.map { section in
-            Command(id: "nav.\(section.id)", title: section.title, subtitle: "Go to · ⌘\(section.shortcut.character)", symbol: section.symbol) {
+            Command(id: "nav.\(section.id)", title: section.title, subtitle: String(localized: "Go to · ⌘\(String(section.shortcut.character))", bundle: .module), symbol: section.symbol) {
                 router.section = section
             }
         }
         result += LightingMode.allCases.map { mode in
-            Command(id: "light.\(mode.id)", title: "Lighting: \(mode.title)", subtitle: "Effect", symbol: mode.symbolName) {
+            Command(id: "light.\(mode.id)", title: String(localized: "Lighting: \(mode.title)", bundle: .module), subtitle: String(localized: "Effect", bundle: .module), symbol: mode.symbolName) {
                 store.lighting.mode = mode
-                toasts.show(Toast(.success, "Lighting set to \(mode.title)"))
+                toasts.show(Toast(.success, String(localized: "Lighting set to \(mode.title)", bundle: .module)))
             }
         }
         result += AppearancePreference.allCases.map { option in
-            Command(id: "appearance.\(option.id)", title: "Appearance: \(option.title)", subtitle: "Theme", symbol: "circle.lefthalf.filled") {
+            Command(id: "appearance.\(option.id)", title: String(localized: "Appearance: \(option.title)", bundle: .module), subtitle: String(localized: "Theme", bundle: .module), symbol: "circle.lefthalf.filled") {
                 appearance = option.rawValue
             }
         }
         result += [
-            Command(id: "tester", title: router.showsKeyTester ? "Hide Key Tester" : "Show Key Tester", subtitle: "Dashboard", symbol: "keyboard.badge.eye") {
+            Command(id: "tester", title: router.showsKeyTester ? String(localized: "Hide Key Tester", bundle: .module) : String(localized: "Show Key Tester", bundle: .module), subtitle: String(localized: "Dashboard", bundle: .module), symbol: "keyboard.badge.eye") {
                 router.section = .dashboard
                 router.showsKeyTester.toggle()
             },
-            Command(id: "legends", title: "Legends: \(store.legendMode == .mac ? "Windows" : "Mac")", subtitle: "Keyboard", symbol: "command") {
+            Command(id: "legends", title: String(localized: "Legends: \(store.legendMode == .mac ? "Windows" : "Mac")", bundle: .module), subtitle: String(localized: "Keyboard", bundle: .module), symbol: "command") {
                 store.legendMode = store.legendMode == .mac ? .windows : .mac
             },
-            Command(id: "input", title: "Allow Input Monitoring", subtitle: "Permissions", symbol: "hand.raised") {
+            Command(id: "input", title: String(localized: "Allow Input Monitoring", bundle: .module), subtitle: String(localized: "Permissions", bundle: .module), symbol: "hand.raised") {
                 store.requestInputMonitoring()
             },
-            Command(id: "diagnostics", title: "HID Diagnostics", subtitle: "Settings → Developer", symbol: "stethoscope") {
+            Command(id: "diagnostics", title: String(localized: "HID Diagnostics", bundle: .module), subtitle: String(localized: "Settings → Developer", bundle: .module), symbol: "stethoscope") {
                 router.section = .settings
             },
-            Command(id: "clock", title: "Sync Keyboard Clock", subtitle: "USB-C", symbol: "clock.arrow.2.circlepath") {
+            Command(id: "clock", title: String(localized: "Sync Keyboard Clock", bundle: .module), subtitle: String(localized: "USB-C", bundle: .module), symbol: "clock.arrow.2.circlepath") {
                 guard store.control.isAvailable else {
-                    toasts.show(Toast(.warning, "Connect USB-C to sync the clock"))
+                    toasts.show(Toast(.warning, String(localized: "Connect USB-C to sync the clock", bundle: .module)))
                     return
                 }
                 Task {
                     await store.control.syncClock()
                     toasts.show(store.control.clockStatus == .done
-                        ? Toast(.success, "Keyboard clock synced")
-                        : Toast(.error, "Clock sync failed"))
+                        ? Toast(.success, String(localized: "Keyboard clock synced", bundle: .module))
+                        : Toast(.error, String(localized: "Clock sync failed", bundle: .module)))
                 }
             },
-            Command(id: "upload", title: "Upload Image to Screen", subtitle: "Display", symbol: "photo.on.rectangle") {
+            Command(id: "upload", title: String(localized: "Upload Image to Screen", bundle: .module), subtitle: String(localized: "Display", bundle: .module), symbol: "photo.on.rectangle") {
                 router.section = .display
             },
-            Command(id: "keyboardSettings", title: "Sleep Time & Key Response", subtitle: "Settings → Keyboard", symbol: "moon.zzz") {
+            Command(id: "keyboardSettings", title: String(localized: "Sleep Time & Key Response", bundle: .module), subtitle: String(localized: "Settings → Keyboard", bundle: .module), symbol: "moon.zzz") {
                 router.section = .settings
             },
         ]

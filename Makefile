@@ -53,6 +53,7 @@ app: build
 	@cp "$$(swift build -c $(CONFIG) --show-bin-path)/$(PRODUCT)" "$(APP_BUNDLE)/Contents/MacOS/$(PRODUCT)"
 	@sed -e 's/$$(BUNDLE_ID)/$(BUNDLE_ID)/' Support/Info.plist > "$(APP_BUNDLE)/Contents/Info.plist"
 	@cp Support/AppIcon.icns "$(APP_BUNDLE)/Contents/Resources/AppIcon.icns"
+	@for b in "$$(swift build -c $(CONFIG) --show-bin-path)"/*.bundle; do [ -e "$$b" ] && cp -R "$$b" "$(APP_BUNDLE)/Contents/Resources/"; done
 	@codesign --force --sign - "$(APP_BUNDLE)"
 	@echo "Built $(APP_BUNDLE)"
 

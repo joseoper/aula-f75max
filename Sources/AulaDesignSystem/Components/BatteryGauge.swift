@@ -44,7 +44,7 @@ public struct BatteryGauge: View {
                 .frame(width: 1.5, height: 4)
         }
         .accessibilityElement()
-        .accessibilityLabel("Battery")
-        .accessibilityValue(level.map { "\($0) percent\(isCharging ? ", charging" : "")" } ?? "Unknown")
+        .accessibilityLabel(String(localized: "Battery", bundle: .module))
+        .accessibilityValue(level.map { isCharging ? String(localized: "\($0) percent, charging", bundle: .module) : String(localized: "\($0) percent", bundle: .module) } ?? String(localized: "Unknown", bundle: .module))
     }
 }

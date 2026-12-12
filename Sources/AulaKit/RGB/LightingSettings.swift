@@ -31,26 +31,26 @@ public enum LightingMode: Int, CaseIterable, Codable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .off: "Off"
-        case .staticColor: "Static"
-        case .singleOn: "Reactive"
-        case .singleOff: "Reactive Fade"
-        case .glittering: "Glitter"
-        case .falling: "Rain"
-        case .colourful: "Colourful"
-        case .breathing: "Breathing"
-        case .spectrum: "Spectrum Cycle"
-        case .outward: "Outward"
-        case .scrolling: "Wave"
-        case .rolling: "Rolling"
-        case .rotating: "Rotating"
-        case .explode: "Explode"
-        case .launch: "Launch"
-        case .ripples: "Ripple"
-        case .flowing: "Flowing"
-        case .pulsating: "Pulse"
-        case .tilt: "Tilt"
-        case .shuttle: "Shuttle"
+        case .off: String(localized: "Off", bundle: .module)
+        case .staticColor: String(localized: "Static", bundle: .module)
+        case .singleOn: String(localized: "Reactive", bundle: .module)
+        case .singleOff: String(localized: "Reactive Fade", bundle: .module)
+        case .glittering: String(localized: "Glitter", bundle: .module)
+        case .falling: String(localized: "Rain", bundle: .module)
+        case .colourful: String(localized: "Colourful", bundle: .module)
+        case .breathing: String(localized: "Breathing", bundle: .module)
+        case .spectrum: String(localized: "Spectrum Cycle", bundle: .module)
+        case .outward: String(localized: "Outward", bundle: .module)
+        case .scrolling: String(localized: "Wave", bundle: .module)
+        case .rolling: String(localized: "Rolling", bundle: .module)
+        case .rotating: String(localized: "Rotating", bundle: .module)
+        case .explode: String(localized: "Explode", bundle: .module)
+        case .launch: String(localized: "Launch", bundle: .module)
+        case .ripples: String(localized: "Ripple", bundle: .module)
+        case .flowing: String(localized: "Flowing", bundle: .module)
+        case .pulsating: String(localized: "Pulse", bundle: .module)
+        case .tilt: String(localized: "Tilt", bundle: .module)
+        case .shuttle: String(localized: "Shuttle", bundle: .module)
         }
     }
 
@@ -107,10 +107,10 @@ public enum LightingDirection: Int, CaseIterable, Codable, Sendable, Identifiabl
 
     public var title: String {
         switch self {
-        case .right: "Right"
-        case .down: "Down"
-        case .left: "Left"
-        case .up: "Up"
+        case .right: String(localized: "Right", bundle: .module)
+        case .down: String(localized: "Down", bundle: .module)
+        case .left: String(localized: "Left", bundle: .module)
+        case .up: String(localized: "Up", bundle: .module)
         }
     }
 

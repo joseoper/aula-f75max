@@ -14,10 +14,10 @@ public struct KeyboardSettings: Hashable, Codable, Sendable {
 
         public var title: String {
             switch self {
-            case .never: "Never"
-            case .oneMinute: "1 min"
-            case .fiveMinutes: "5 min"
-            case .thirtyMinutes: "30 min"
+            case .never: String(localized: "Never", bundle: .module)
+            case .oneMinute: String(localized: "1 min", bundle: .module)
+            case .fiveMinutes: String(localized: "5 min", bundle: .module)
+            case .thirtyMinutes: String(localized: "30 min", bundle: .module)
             }
         }
     }
@@ -55,11 +55,11 @@ public struct KeyboardSettings: Hashable, Codable, Sendable {
     /// Typical latency for each response level, from AULA's published figures.
     public static func latencyDescription(level: Int) -> String {
         switch level {
-        case 1: "Wired 2–3 ms · 2.4G 5–6 ms · Bluetooth 12–13 ms"
-        case 2: "Wired 5–6 ms · 2.4G 7–9 ms · Bluetooth 15–16 ms"
-        case 3: "Wired 8–9 ms · 2.4G 10–12 ms · Bluetooth 18–19 ms"
-        case 4: "Wired 13–14 ms · 2.4G 15–17 ms · Bluetooth 23–24 ms"
-        default: "Wired 17–18 ms · 2.4G 19–21 ms · Bluetooth 27–28 ms"
+        case 1: String(localized: "Wired 2–3 ms · 2.4G 5–6 ms · Bluetooth 12–13 ms", bundle: .module)
+        case 2: String(localized: "Wired 5–6 ms · 2.4G 7–9 ms · Bluetooth 15–16 ms", bundle: .module)
+        case 3: String(localized: "Wired 8–9 ms · 2.4G 10–12 ms · Bluetooth 18–19 ms", bundle: .module)
+        case 4: String(localized: "Wired 13–14 ms · 2.4G 15–17 ms · Bluetooth 23–24 ms", bundle: .module)
+        default: String(localized: "Wired 17–18 ms · 2.4G 19–21 ms · Bluetooth 27–28 ms", bundle: .module)
         }
     }
 }

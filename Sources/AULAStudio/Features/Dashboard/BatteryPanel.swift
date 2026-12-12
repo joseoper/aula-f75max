@@ -56,28 +56,28 @@ struct BatteryPanel: View {
     private func title(level: Int?) -> String {
         if let level { return "\(level)%" }
         switch store.primary?.kind {
-        case .bluetooth: return "Reading…"
-        case .wired: return "Plugged in"
-        default: return "Unknown"
+        case .bluetooth: return String(localized: "Reading…", bundle: .module)
+        case .wired: return String(localized: "Plugged in", bundle: .module)
+        default: return String(localized: "Unknown", bundle: .module)
         }
     }
 
     private func status(level: Int?) -> String {
         switch store.primary?.kind {
         case .wired:
-            return "Charging over USB-C"
+            return String(localized: "Charging over USB-C", bundle: .module)
         case .bluetooth:
-            guard let level, store.isBatteryLevelLive else { return "Takes up to 5 seconds" }
+            guard let level, store.isBatteryLevelLive else { return String(localized: "Takes up to 5 seconds", bundle: .module) }
             let base = store.lighting.mode == .off ? Self.hoursWithoutLighting : Self.hoursWithLighting
             let hours = Double(level) / 100 * base
-            let lightingNote = store.lighting.mode == .off ? "lighting off" : "lighting on"
+            let lightingNote = store.lighting.mode == .off ? String(localized: "lighting off", bundle: .module) : String(localized: "lighting on", bundle: .module)
             return hours >= 1
-                ? "About \(Int(hours.rounded())) h left, \(lightingNote)"
-                : "Less than an hour left"
+                ? String(localized: "About \(Int(hours.rounded())) h left, \(lightingNote)", bundle: .module)
+                : String(localized: "Less than an hour left", bundle: .module)
         case .dongle:
-            return "Not reported over 2.4G yet"
+            return String(localized: "Not reported over 2.4G yet", bundle: .module)
         case nil:
-            return level == nil ? "Connect over Bluetooth to read it" : "Keyboard not connected"
+            return level == nil ? String(localized: "Connect over Bluetooth to read it", bundle: .module) : String(localized: "Keyboard not connected", bundle: .module)
         }
     }
 
@@ -89,11 +89,11 @@ struct BatteryPanel: View {
 
     /// Where the number came from, when it isn't live.
     private var detail: String? {
-        if store.isBatteryLevelLive { return "Live over Bluetooth" }
+        if store.isBatteryLevelLive { return String(localized: "Live over Bluetooth", bundle: .module) }
         guard let reading = store.lastBatteryReading else {
-            return store.isPluggedIn ? "The keyboard reports battery over Bluetooth only" : nil
+            return store.isPluggedIn ? String(localized: "The keyboard reports battery over Bluetooth only", bundle: .module) : nil
         }
         let age = reading.date.formatted(.relative(presentation: .named))
-        return "Last Bluetooth reading, \(age)"
+        return String(localized: "Last Bluetooth reading, \(age)", bundle: .module)
     }
 }

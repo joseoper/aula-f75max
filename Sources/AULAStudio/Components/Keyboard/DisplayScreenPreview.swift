@@ -87,10 +87,10 @@ struct DisplayScreenPreview: View {
 
     private var accessibilitySummary: String {
         [
-            store.primary.map { "Connected via \($0.kind.title)" } ?? "Disconnected",
-            store.displayedBatteryLevel.map { "Battery \($0) percent" },
-            store.capsLockOn ? "Caps Lock on" : nil,
-            "\(store.legendMode.title) mode",
+            store.primary.map { String(localized: "Connected via \($0.kind.title)", bundle: .module) } ?? String(localized: "Disconnected", bundle: .module),
+            store.displayedBatteryLevel.map { String(localized: "Battery \($0) percent", bundle: .module) },
+            store.capsLockOn ? String(localized: "Caps Lock on", bundle: .module) : nil,
+            String(localized: "\(store.legendMode.title) mode", bundle: .module),
         ].compactMap { $0 }.joined(separator: ", ")
     }
 }

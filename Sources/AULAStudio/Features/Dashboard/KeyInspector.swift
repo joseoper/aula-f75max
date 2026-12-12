@@ -10,7 +10,7 @@ struct KeyInspector: View {
     let onClose: () -> Void
 
     var body: some View {
-        FloatingInspector(key.accessibilityName, subtitle: "Row \(key.row + 1)", onClose: onClose) {
+        FloatingInspector(key.accessibilityName, subtitle: String(localized: "Row \(key.row + 1)", bundle: .module), onClose: onClose) {
             HStack {
                 Spacer()
                 KeyCapView(
@@ -25,10 +25,10 @@ struct KeyInspector: View {
             .padding(.vertical, Spacing.xs)
 
             VStack(spacing: Spacing.xs) {
-                PropertyRow("Key ID", value: key.id, monospaced: true)
-                PropertyRow("HID usage", value: key.usage?.description ?? "Firmware (not sent)", monospaced: true)
-                PropertyRow("Size", value: String(format: "%.2gu", key.rect.width))
-                PropertyRow("Tested", value: store.testedKeyIDs.contains(key.id) ? "Yes" : "Not yet")
+                PropertyRow(String(localized: "Key ID", bundle: .module), value: key.id, monospaced: true)
+                PropertyRow(String(localized: "HID usage", bundle: .module), value: key.usage?.description ?? String(localized: "Firmware (not sent)", bundle: .module), monospaced: true)
+                PropertyRow(String(localized: "Size", bundle: .module), value: String(format: "%.2gu", key.rect.width))
+                PropertyRow(String(localized: "Tested", bundle: .module), value: store.testedKeyIDs.contains(key.id) ? String(localized: "Yes", bundle: .module) : String(localized: "Not yet", bundle: .module))
             }
 
             Divider()
@@ -53,8 +53,8 @@ struct KeyTesterCard: View {
         StudioCard(radius: Radius.xl, padding: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.md) {
                 SectionHeader(
-                    "Key Tester",
-                    subtitle: "\(store.testedKeyIDs.count) of \(store.layout.keys.filter { $0.usage != nil }.count) keys verified. A key that lights up in the wrong place means the layout needs fixing."
+                    String(localized: "Key Tester", bundle: .module),
+                    subtitle: String(localized: "\(store.testedKeyIDs.count) of \(store.layout.keys.filter { $0.usage != nil }.count) keys verified. A key that lights up in the wrong place means the layout needs fixing.", bundle: .module)
                 ) {
                     Button("Reset") { store.resetKeyTester() }
                         .buttonStyle(.studioSecondary)
@@ -88,9 +88,9 @@ struct KeyTesterCard: View {
                                 if let keyID = event.keyID {
                                     Text(keyID).font(Typography.mono).foregroundStyle(Palette.textSecondary)
                                 } else if event.usage.page == HIDUsage.Page.consumer {
-                                    Text("knob / media").font(Typography.caption).foregroundStyle(Palette.info)
+                                    Text(String(localized: "knob / media", bundle: .module)).font(Typography.caption).foregroundStyle(Palette.info)
                                 } else {
-                                    Text("not in layout").font(Typography.caption).foregroundStyle(Palette.warning)
+                                    Text(String(localized: "not in layout", bundle: .module)).font(Typography.caption).foregroundStyle(Palette.warning)
                                 }
                             }
                             .padding(.vertical, Spacing.xxs + 2)

@@ -50,7 +50,7 @@ struct LightingView: View {
 
     private func modeGrid(selection: Binding<LightingMode>) -> some View {
         VStack(alignment: .leading, spacing: Spacing.sm) {
-            SectionHeader("Effects", subtitle: "Built into the keyboard firmware")
+            SectionHeader(String(localized: "Effects", bundle: .module), subtitle: String(localized: "Built into the keyboard firmware", bundle: .module))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 116), spacing: Spacing.sm)], spacing: Spacing.sm) {
                 ForEach(LightingMode.allCases) { mode in
                     ModeTile(mode: mode, isSelected: selection.wrappedValue == mode) {
@@ -65,7 +65,7 @@ struct LightingView: View {
         let mode = lighting.wrappedValue.mode
         return VStack(alignment: .leading, spacing: Spacing.xl) {
             VStack(alignment: .leading, spacing: Spacing.sm) {
-                SectionHeader("Color")
+                SectionHeader(String(localized: "Color", bundle: .module))
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(26), spacing: Spacing.xs), count: 5), alignment: .leading, spacing: Spacing.xs) {
                     ForEach(Self.presets, id: \.self) { preset in
                         ColorSwatch(Color(rgb: preset), isSelected: lighting.wrappedValue.color == preset) {
@@ -89,22 +89,22 @@ struct LightingView: View {
                     ), supportsOpacity: false)
                     .labelsHidden()
                 }
-                ToggleRow("Multicolor", detail: "Use the firmware's rainbow palette", isOn: lighting.multicolor)
+                ToggleRow(String(localized: "Multicolor", bundle: .module), detail: String(localized: "Use the firmware's rainbow palette", bundle: .module), isOn: lighting.multicolor)
             }
             .disabled(!mode.supportsCustomColor)
             .opacity(mode.supportsCustomColor ? 1 : 0.45)
 
             VStack(alignment: .leading, spacing: Spacing.md) {
-                SectionHeader("Adjust")
-                StudioSlider("Brightness", level: lighting.brightness, in: LightingSettings.levelRange) { "\($0 * 20)%" }
-                StudioSlider("Speed", level: lighting.speed, in: LightingSettings.levelRange)
+                SectionHeader(String(localized: "Adjust", bundle: .module))
+                StudioSlider(String(localized: "Brightness", bundle: .module), level: lighting.brightness, in: LightingSettings.levelRange) { "\($0 * 20)%" }
+                StudioSlider(String(localized: "Speed", bundle: .module), level: lighting.speed, in: LightingSettings.levelRange)
                     .disabled(!mode.isAnimated)
                     .opacity(mode.isAnimated ? 1 : 0.45)
                 if mode.supportsDirection {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text("Direction").font(Typography.label).foregroundStyle(Palette.textSecondary)
                         StudioSegmentedControl(LightingDirection.allCases, selection: lighting.direction, symbol: \.symbolName) { Text($0.title) }
-                            .accessibilityLabel("Direction")
+                            .accessibilityLabel(String(localized: "Direction", bundle: .module))
                     }
                 }
             }

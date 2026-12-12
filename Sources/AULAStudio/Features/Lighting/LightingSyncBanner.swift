@@ -9,18 +9,18 @@ struct LightingSyncBanner: View {
     var body: some View {
         let control = store.control
         if let reason = control.unavailableReason {
-            Callout(.info, title: "Preview only", message: reason)
+            Callout(.info, title: String(localized: "Preview only", bundle: .module), message: reason)
         } else if case .failed(let message) = control.lightingStatus {
             Callout(
                 .danger,
-                title: "Couldn't update the keyboard",
+                title: String(localized: "Couldn't update the keyboard", bundle: .module),
                 message: message,
-                actionTitle: "Retry",
+                actionTitle: String(localized: "Retry", bundle: .module),
                 action: { control.applyLighting(store.lighting) }
             )
         } else {
             HStack(spacing: Spacing.sm) {
-                WriteStatusPill(status: control.lightingStatus, idle: "Connected to keyboard")
+                WriteStatusPill(status: control.lightingStatus, idle: String(localized: "Connected to keyboard", bundle: .module))
                 Text("Changes apply to your keyboard over USB-C and stay when you switch to Bluetooth.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.textTertiary)
@@ -41,10 +41,10 @@ struct WriteStatusPill: View {
 
     var body: some View {
         switch status {
-        case .idle: StatusPill(idle, state: .connected)
-        case .writing: StatusPill("Applying to keyboard…", state: .warning)
-        case .done: StatusPill("Keyboard confirmed", state: .connected)
-        case .failed: StatusPill("Not applied", state: .disconnected)
+        case .idle: StatusPill(Bundle.module.localizedString(forKey: idle, value: idle, table: nil), state: .connected)
+        case .writing: StatusPill(String(localized: "Applying to keyboard…", bundle: .module), state: .warning)
+        case .done: StatusPill(String(localized: "Keyboard confirmed", bundle: .module), state: .connected)
+        case .failed: StatusPill(String(localized: "Not applied", bundle: .module), state: .disconnected)
         }
     }
 }

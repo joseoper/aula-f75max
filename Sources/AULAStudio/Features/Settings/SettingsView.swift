@@ -21,7 +21,7 @@ struct SettingsView: View {
 
                 TimeSettingsGroup()
 
-                group("Appearance") {
+                group(String(localized: "Appearance", bundle: .module)) {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text("Theme").font(Typography.label).foregroundStyle(Palette.textSecondary)
                         StudioSegmentedControl(
@@ -33,10 +33,10 @@ struct SettingsView: View {
                         ) { Text($0.title) }
                         .frame(maxWidth: 320)
                     }
-                    ToggleRow("Accent follows keyboard lighting", detail: "Tints the app with your current RGB color", isOn: $accentFollowsLighting)
+                    ToggleRow(String(localized: "Accent follows keyboard lighting", bundle: .module), detail: String(localized: "Tints the app with your current RGB color", bundle: .module), isOn: $accentFollowsLighting)
                 }
 
-                group("Keyboard") {
+                group(String(localized: "Keyboard", bundle: .module)) {
                     VStack(alignment: .leading, spacing: Spacing.xs) {
                         Text("Legends").font(Typography.label).foregroundStyle(Palette.textSecondary)
                         StudioSegmentedControl(OSLegendMode.allCases, selection: $store.legendMode) { Text($0.title) }
@@ -47,8 +47,8 @@ struct SettingsView: View {
                     }
                 }
 
-                group("General") {
-                    ToggleRow("Show menu bar icon", detail: "Quick lighting controls and status", isOn: $showMenuBarIcon)
+                group(String(localized: "General", bundle: .module)) {
+                    ToggleRow(String(localized: "Show menu bar icon", bundle: .module), detail: String(localized: "Quick lighting controls and status", bundle: .module), isOn: $showMenuBarIcon)
                     HStack {
                         VStack(alignment: .leading, spacing: Spacing.xxxs) {
                             Text("Input Monitoring").font(Typography.body).foregroundStyle(Palette.textPrimary)
@@ -62,13 +62,13 @@ struct SettingsView: View {
                             .buttonStyle(.studioSecondary)
                             .controlSize(.small)
                         } else {
-                            StatusPill("Allowed", state: .connected)
+                            StatusPill(String(localized: "Allowed", bundle: .module), state: .connected)
                         }
                     }
                 }
 
-                group("Developer") {
-                    ToggleRow("Demo keyboard", detail: "Simulates a wired F75 Max with typing, for working without hardware", isOn: $demoMode)
+                group(String(localized: "Developer", bundle: .module)) {
+                    ToggleRow(String(localized: "Demo keyboard", bundle: .module), detail: String(localized: "Simulates a wired F75 Max with typing, for working without hardware", bundle: .module), isOn: $demoMode)
                         .onChange(of: demoMode) { _, enabled in store.setDemoMode(enabled) }
                     DiagnosticsView()
                 }
@@ -81,9 +81,9 @@ struct SettingsView: View {
 
     private var inputAccessDescription: String {
         switch store.inputAccess {
-        case .granted: "Live key preview and Key Tester are on."
-        case .denied: "Turned off in System Settings → Privacy & Security."
-        case .notDetermined: "Needed to mirror key presses on screen."
+        case .granted: String(localized: "Live key preview and Key Tester are on.", bundle: .module)
+        case .denied: String(localized: "Turned off in System Settings → Privacy & Security.", bundle: .module)
+        case .notDetermined: String(localized: "Needed to mirror key presses on screen.", bundle: .module)
         }
     }
 
@@ -132,11 +132,11 @@ struct KeyboardSettingsGroup: View {
     var body: some View {
         @Bindable var control = store.control
 
-        SettingsGroup("Keyboard") {
+        SettingsGroup(String(localized: "Keyboard", bundle: .module)) {
             if let reason = control.unavailableReason {
-                Callout(.info, title: "Connect USB-C to change these", message: reason)
+                Callout(.info, title: String(localized: "Connect USB-C to change these", bundle: .module), message: reason)
             } else if case .failed(let message) = control.settingsStatus {
-                Callout(.danger, title: "Couldn't update the keyboard", message: message, actionTitle: "Retry") {
+                Callout(.danger, title: String(localized: "Couldn't update the keyboard", bundle: .module), message: message, actionTitle: String(localized: "Retry", bundle: .module)) {
                     control.resendSettings()
                 }
             }
@@ -145,9 +145,9 @@ struct KeyboardSettingsGroup: View {
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Key response time").font(Typography.body).foregroundStyle(Palette.textPrimary)
                     StudioSegmentedControl(Array(KeyboardSettings.responseLevels), selection: $control.settings.responseLevel) { level in
-                        Text(level == 1 ? "1 · Fastest" : level == 5 ? "5 · Stable" : "\(level)")
+                        Text(level == 1 ? String(localized: "1 · Fastest", bundle: .module) : level == 5 ? String(localized: "5 · Stable", bundle: .module) : "\(level)")
                     }
-                    Text(KeyboardSettings.latencyDescription(level: control.settings.responseLevel) + ". Raise it if keys double-type.")
+                    Text(KeyboardSettings.latencyDescription(level: control.settings.responseLevel) + String(localized: ". Raise it if keys double-type.", bundle: .module))
                         .font(Typography.caption)
                         .foregroundStyle(Palette.textTertiary)
                 }
@@ -162,17 +162,17 @@ struct KeyboardSettingsGroup: View {
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    ToggleRow("Disable Windows / ⌘ key", detail: "Stops accidental presses while gaming", isOn: $control.settings.disableWindowsKey)
-                    ToggleRow("Disable Alt + F4", isOn: $control.settings.disableAltF4)
-                    ToggleRow("Disable Alt + Tab", isOn: $control.settings.disableAltTab)
-                    ToggleRow("Fn switch", detail: "Swaps the top row between F1–F12 and media keys", isOn: $control.settings.fnSwitch)
+                    ToggleRow(String(localized: "Disable Windows / ⌘ key", bundle: .module), detail: String(localized: "Stops accidental presses while gaming", bundle: .module), isOn: $control.settings.disableWindowsKey)
+                    ToggleRow(String(localized: "Disable Alt + F4", bundle: .module), isOn: $control.settings.disableAltF4)
+                    ToggleRow(String(localized: "Disable Alt + Tab", bundle: .module), isOn: $control.settings.disableAltTab)
+                    ToggleRow(String(localized: "Fn switch", bundle: .module), detail: String(localized: "Swaps the top row between F1–F12 and media keys", bundle: .module), isOn: $control.settings.fnSwitch)
                 }
             }
             .disabled(!control.isAvailable)
             .opacity(control.isAvailable ? 1 : 0.5)
         } accessory: {
             if control.isAvailable {
-                WriteStatusPill(status: control.settingsStatus, idle: "Changes apply instantly")
+                WriteStatusPill(status: control.settingsStatus, idle: String(localized: "Changes apply instantly", bundle: .module))
             }
         }
     }
@@ -187,7 +187,7 @@ struct TimeSettingsGroup: View {
         @Bindable var control = store.control
         let format = TimeFormatPreference(rawValue: timeFormat) ?? .system
 
-        SettingsGroup("Time") {
+        SettingsGroup(String(localized: "Time", bundle: .module)) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: Spacing.xxxs) {
                     Text("Keyboard clock").font(Typography.body).foregroundStyle(Palette.textPrimary)
@@ -209,7 +209,7 @@ struct TimeSettingsGroup: View {
                 .disabled(!control.isAvailable || control.clockStatus == .writing)
             }
             if case .failed(let message) = control.clockStatus {
-                Callout(.danger, title: "Clock sync failed", message: message)
+                Callout(.danger, title: String(localized: "Clock sync failed", bundle: .module), message: message)
             }
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
@@ -225,7 +225,7 @@ struct TimeSettingsGroup: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            ToggleRow("Sync automatically", detail: "Syncs when you plug in the cable, after your Mac wakes, when the time zone changes, and on every hour while connected", isOn: $control.autoSyncClock)
+            ToggleRow(String(localized: "Sync automatically", bundle: .module), detail: String(localized: "Syncs when you plug in the cable, after your Mac wakes, when the time zone changes, and on every hour while connected", bundle: .module), isOn: $control.autoSyncClock)
 
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text("Time format in the app").font(Typography.body).foregroundStyle(Palette.textPrimary)
@@ -245,9 +245,9 @@ struct TimeSettingsGroup: View {
         if let reason = store.control.unavailableReason, store.control.lastClockSync == nil {
             return reason
         }
-        guard let last = store.control.lastClockSync else { return "Not synced yet" }
-        let day = Calendar.current.isDateInToday(last) ? "today" : last.formatted(date: .abbreviated, time: .omitted)
-        return "Last synced \(day) at \(format.string(from: last))"
+        guard let last = store.control.lastClockSync else { return String(localized: "Not synced yet", bundle: .module) }
+        let day = Calendar.current.isDateInToday(last) ? String(localized: "today", bundle: .module) : last.formatted(date: .abbreviated, time: .omitted)
+        return String(localized: "Last synced \(day) at \(format.string(from: last))", bundle: .module)
     }
 }
 
@@ -272,10 +272,10 @@ struct DiagnosticsView: View {
                     ForEach(keyboard.endpoints) { endpoint in
                         HStack(spacing: Spacing.sm) {
                             Text(String(format: "%04X:%04X", endpoint.vendorID, endpoint.productID))
-                            Text(String(format: "page 0x%04X/0x%02X", endpoint.usagePage, endpoint.usage))
-                            Text("in \(endpoint.maxInputReportSize) · out \(endpoint.maxOutputReportSize) · feat \(endpoint.maxFeatureReportSize)")
+                            Text(String(format: String(localized: "page 0x%04X/0x%02X", bundle: .module), endpoint.usagePage, endpoint.usage))
+                            Text(String(localized: "in \(endpoint.maxInputReportSize) · out \(endpoint.maxOutputReportSize) · feat \(endpoint.maxFeatureReportSize)", bundle: .module))
                             Spacer()
-                            Text(endpoint.role.rawValue)
+                            Text(endpoint.role.title)
                                 .foregroundStyle(endpoint.role.isConfigurationChannel ? Palette.success : Palette.textSecondary)
                         }
                         .font(Typography.mono)

@@ -59,9 +59,9 @@ struct RootView: View {
         .onChange(of: store.primary?.id) { old, new in
             guard old != new else { return }
             if let primary = store.primary {
-                toasts.show(Toast(.success, "\(primary.productName) connected", message: primary.kind.title))
+                toasts.show(Toast(.success, String(localized: "\(primary.productName) connected", bundle: .module), message: primary.kind.title))
             } else if old != nil {
-                toasts.show(Toast(.warning, "Keyboard disconnected"))
+                toasts.show(Toast(.warning, String(localized: "Keyboard disconnected", bundle: .module)))
             }
         }
     }

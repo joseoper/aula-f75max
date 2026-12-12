@@ -11,13 +11,13 @@ public enum KeyboardDriverError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .notConnected:
-            "The keyboard's USB-C command channel isn't available. Check the cable and that the keyboard is in wired mode."
+            String(localized: "The keyboard's USB-C command channel isn't available. Check the cable and that the keyboard is in wired mode.", bundle: .module)
         case .openFailed(let status):
-            String(format: "Couldn't open the keyboard (IOReturn 0x%08X).", UInt32(bitPattern: status))
+            String(format: String(localized: "Couldn't open the keyboard (IOReturn 0x%08X).", bundle: .module), UInt32(bitPattern: status))
         case .reportFailed(let operation, let status):
-            String(format: "%@ failed (IOReturn 0x%08X).", operation, UInt32(bitPattern: status))
+            String(format: String(localized: "%@ failed (IOReturn 0x%08X).", bundle: .module), operation, UInt32(bitPattern: status))
         case .notAcknowledged(let command):
-            "The keyboard didn't confirm the command (\(command))."
+            String(localized: "The keyboard didn't confirm the command (\(command)).", bundle: .module)
         }
     }
 }

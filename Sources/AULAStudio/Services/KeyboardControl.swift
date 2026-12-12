@@ -33,7 +33,7 @@ final class KeyboardControl {
     }
 
     /// Why writing isn't possible right now, or `nil` when USB-C is ready.
-    private(set) var unavailableReason: String? = "Keyboard not connected."
+    private(set) var unavailableReason: String? = String(localized: "Keyboard not connected.", bundle: .module)
     var isAvailable: Bool { unavailableReason == nil }
 
     private(set) var lightingStatus: WriteStatus = .idle
@@ -141,15 +141,15 @@ final class KeyboardControl {
         let wasAvailable = isAvailable
         switch kind {
         case _ where isDemo:
-            unavailableReason = "Demo keyboard: changes stay on screen."
+            unavailableReason = String(localized: "Demo keyboard: changes stay on screen.", bundle: .module)
         case .wired:
             unavailableReason = nil
         case .bluetooth:
-            unavailableReason = "The F75 Max doesn't accept settings over Bluetooth (AULA's own driver says the same). Plug in the USB-C cable. The keyboard keeps everything when you switch back."
+            unavailableReason = String(localized: "The F75 Max doesn't accept settings over Bluetooth (AULA's own driver says the same). Plug in the USB-C cable. The keyboard keeps everything when you switch back.", bundle: .module)
         case .dongle:
-            unavailableReason = "Settings over the 2.4G receiver are coming soon. Use the USB-C cable for now."
+            unavailableReason = String(localized: "Settings over the 2.4G receiver are coming soon. Use the USB-C cable for now.", bundle: .module)
         case nil:
-            unavailableReason = "Keyboard not connected."
+            unavailableReason = String(localized: "Keyboard not connected.", bundle: .module)
         }
         if isAvailable, !wasAvailable, autoSyncClock {
             Task { await syncClock() }
@@ -161,7 +161,7 @@ final class KeyboardControl {
             clockStatus = .idle
             if upload != nil {
                 upload = nil
-                uploadStatus = .failed("Keyboard disconnected during upload.")
+                uploadStatus = .failed(String(localized: "Keyboard disconnected during upload.", bundle: .module))
             }
         }
     }
@@ -270,7 +270,7 @@ final class KeyboardControl {
                 uploadStatus = .done
                 return true
             }
-            uploadStatus = .failed("The keyboard confirmed \(acknowledged) of \(total) parts. Try uploading again.")
+            uploadStatus = .failed(String(localized: "The keyboard confirmed \(acknowledged) of \(total) parts. Try uploading again.", bundle: .module))
             return false
         } catch {
             uploadStatus = .failed(error.localizedDescription)

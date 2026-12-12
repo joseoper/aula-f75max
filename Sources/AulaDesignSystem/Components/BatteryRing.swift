@@ -67,15 +67,15 @@ public struct BatteryRing: View {
             .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
         }
         .accessibilityElement()
-        .accessibilityLabel("Battery")
+        .accessibilityLabel(String(localized: "Battery", bundle: .module))
         .accessibilityValue(accessibilityValue)
     }
 
     private var accessibilityValue: String {
-        guard let level else { return "Unknown" }
-        var parts = ["\(level) percent"]
-        if isPluggedIn { parts.append("plugged in") }
-        if isStale { parts.append("last known reading") }
+        guard let level else { return String(localized: "Unknown", bundle: .module) }
+        var parts = [String(localized: "\(level) percent", bundle: .module)]
+        if isPluggedIn { parts.append(String(localized: "plugged in", bundle: .module)) }
+        if isStale { parts.append(String(localized: "last known reading", bundle: .module)) }
         return parts.joined(separator: ", ")
     }
 }

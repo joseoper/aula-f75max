@@ -46,12 +46,12 @@ struct ProfilesView: View {
             }
 
             if let lastError = profileStore.lastError {
-                Callout(.danger, title: "Profiles", message: lastError)
+                Callout(.danger, title: String(localized: "Profiles", bundle: .module), message: lastError)
             }
 
             StudioCard(padding: Spacing.md) {
                 VStack(alignment: .leading, spacing: Spacing.sm) {
-                    SectionHeader("Save current")
+                    SectionHeader(String(localized: "Save current", bundle: .module))
                     TextField("Profile name", text: $newProfileName)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(saveCurrentAsProfile)
@@ -99,12 +99,12 @@ struct ProfilesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     if let reason = keyboardStore.control.unavailableReason {
-                        Callout(.info, title: "Applying updates the app now, the keyboard over USB-C", message: reason)
+                        Callout(.info, title: String(localized: "Applying updates the app now, the keyboard over USB-C", bundle: .module), message: reason)
                     }
 
                     StudioCard(radius: Radius.xl, padding: Spacing.lg) {
                         VStack(alignment: .leading, spacing: Spacing.md) {
-                            SectionHeader(profile.isBuiltIn ? "Built-in profile" : "Profile") {
+                            SectionHeader(profile.isBuiltIn ? String(localized: "Built-in profile", bundle: .module) : String(localized: "Profile", bundle: .module)) {
                                 if profileStore.matchesCurrent(profile, store: keyboardStore) {
                                     Label("Current", systemImage: "checkmark.circle.fill")
                                         .font(Typography.caption)
@@ -139,7 +139,7 @@ struct ProfilesView: View {
                                 Button("Delete", role: .destructive) { isConfirmingDelete = true }
                                     .buttonStyle(.studioSecondary)
                                     .disabled(profile.isBuiltIn)
-                                    .help(profile.isBuiltIn ? "Built-in profiles can't be deleted" : "Delete this profile")
+                                    .help(profile.isBuiltIn ? String(localized: "Built-in profiles can't be deleted", bundle: .module) : String(localized: "Delete this profile", bundle: .module))
                             }
                         }
                     }
@@ -182,25 +182,25 @@ struct ProfilesView: View {
         let settings = profile.keyboardSettings
         return StudioCard(radius: Radius.xl, padding: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                SectionHeader("Snapshot", subtitle: "Saved \(profile.updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                SectionHeader(String(localized: "Snapshot", bundle: .module), subtitle: String(localized: "Saved \(profile.updatedAt.formatted(date: .abbreviated, time: .shortened))", bundle: .module))
 
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Lighting").font(Typography.label).foregroundStyle(Palette.textSecondary)
-                    PropertyRow("Effect", value: lighting.mode.title)
-                    PropertyRow("Color", value: lighting.multicolor ? "Multicolor palette" : lighting.color.hexString, monospaced: !lighting.multicolor)
-                    PropertyRow("Brightness", value: "\(lighting.brightness) of \(LightingSettings.levelRange.upperBound)")
-                    PropertyRow("Speed", value: "\(lighting.speed) of \(LightingSettings.levelRange.upperBound)")
+                    PropertyRow(String(localized: "Effect", bundle: .module), value: lighting.mode.title)
+                    PropertyRow(String(localized: "Color", bundle: .module), value: lighting.multicolor ? String(localized: "Multicolor palette", bundle: .module) : lighting.color.hexString, monospaced: !lighting.multicolor)
+                    PropertyRow(String(localized: "Brightness", bundle: .module), value: String(localized: "\(lighting.brightness) of \(LightingSettings.levelRange.upperBound)", bundle: .module))
+                    PropertyRow(String(localized: "Speed", bundle: .module), value: String(localized: "\(lighting.speed) of \(LightingSettings.levelRange.upperBound)", bundle: .module))
                     if lighting.mode.supportsDirection {
-                        PropertyRow("Direction", value: lighting.direction.title)
+                        PropertyRow(String(localized: "Direction", bundle: .module), value: lighting.direction.title)
                     }
                 }
 
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     Text("Keyboard settings").font(Typography.label).foregroundStyle(Palette.textSecondary)
-                    PropertyRow("Response level", value: "\(settings.responseLevel) of \(KeyboardSettings.responseLevels.upperBound)")
-                    PropertyRow("Sleep after", value: settings.sleepTime.title)
-                    PropertyRow("Disabled keys", value: disabledKeysSummary(settings))
-                    PropertyRow("Fn switch (media keys)", value: settings.fnSwitch ? "On" : "Off")
+                    PropertyRow(String(localized: "Response level", bundle: .module), value: String(localized: "\(settings.responseLevel) of \(KeyboardSettings.responseLevels.upperBound)", bundle: .module))
+                    PropertyRow(String(localized: "Sleep after", bundle: .module), value: settings.sleepTime.title)
+                    PropertyRow(String(localized: "Disabled keys", bundle: .module), value: disabledKeysSummary(settings))
+                    PropertyRow(String(localized: "Fn switch (media keys)", bundle: .module), value: settings.fnSwitch ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module))
                 }
             }
         }
@@ -211,7 +211,7 @@ struct ProfilesView: View {
         if settings.disableWindowsKey { names.append("Windows") }
         if settings.disableAltF4 { names.append("Alt+F4") }
         if settings.disableAltTab { names.append("Alt+Tab") }
-        return names.isEmpty ? "None" : names.joined(separator: ", ")
+        return names.isEmpty ? String(localized: "None", bundle: .module) : names.joined(separator: ", ")
     }
 
     // MARK: - Actions
@@ -224,20 +224,20 @@ struct ProfilesView: View {
         guard let created = profileStore.create(name: newProfileName, from: keyboardStore) else { return }
         newProfileName = ""
         selectedID = created.id
-        toasts.show(Toast(.success, "Saved “\(created.name)”", message: "Lighting and keyboard settings captured."))
+        toasts.show(Toast(.success, String(localized: "Saved “\(created.name)”", bundle: .module), message: String(localized: "Lighting and keyboard settings captured.", bundle: .module)))
     }
 
     private func applySelected() {
         guard let profile = selectedProfile else { return }
         profileStore.apply(profile, to: keyboardStore)
-        toasts.show(Toast(.success, "Applied “\(profile.name)”"))
+        toasts.show(Toast(.success, String(localized: "Applied “\(profile.name)”", bundle: .module)))
     }
 
     private func duplicateSelected() {
         guard let profile = selectedProfile,
               let copy = profileStore.duplicate(id: profile.id) else { return }
         selectedID = copy.id
-        toasts.show(Toast(.success, "Duplicated as “\(copy.name)”"))
+        toasts.show(Toast(.success, String(localized: "Duplicated as “\(copy.name)”", bundle: .module)))
     }
 
     private func deleteSelected() {
@@ -245,7 +245,7 @@ struct ProfilesView: View {
         if profileStore.delete(id: profile.id) {
             selectedID = nil
             selectFirstIfNeeded()
-            toasts.show(Toast(.success, "Deleted “\(profile.name)”"))
+            toasts.show(Toast(.success, String(localized: "Deleted “\(profile.name)”", bundle: .module)))
         }
     }
 
@@ -286,7 +286,7 @@ private struct ProfileRow: View {
                         .foregroundStyle(Palette.textPrimary)
                         .lineLimit(1)
                     if profile.isBuiltIn {
-                        Text("Built-in")
+                        Text(String(localized: "Built-in", bundle: .module))
                             .font(Typography.caption)
                             .foregroundStyle(Palette.textTertiary)
                             .padding(.horizontal, Spacing.xxs)
@@ -297,7 +297,7 @@ private struct ProfileRow: View {
                     if isCurrent {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(Palette.success)
-                            .accessibilityLabel("Current settings")
+                            .accessibilityLabel(String(localized: "Current settings", bundle: .module))
                     }
                 }
                 Text(profile.lighting.mode.title)

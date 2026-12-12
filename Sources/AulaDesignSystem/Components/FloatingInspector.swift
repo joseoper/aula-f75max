@@ -30,7 +30,7 @@ public struct FloatingInspector<Content: View>: View {
                     }
                     .buttonStyle(.studioIcon)
                     .keyboardShortcut(.cancelAction)
-                    .accessibilityLabel("Close inspector")
+                    .accessibilityLabel(String(localized: "Close inspector", bundle: .module))
                 }
             }
             content
@@ -121,6 +121,6 @@ public struct KeyCapView: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(legend.isEmpty ? "Space" : legend)
+        .accessibilityLabel(legend.isEmpty ? String(localized: "Space", bundle: .module) : legend)
     }
 }
