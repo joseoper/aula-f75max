@@ -47,6 +47,11 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
 
 ---
 
+- [ ] **EP2-3: Subida de pantalla por 2.4G (investigación — requiere captura)**
+  - *Problema:* La pantalla y el reloj solo funcionan por USB-C. Por el dongle 2.4G no hay protocolo documentado de subida de imágenes (secuencia begin/chunk/end): los reportes son de 32 B (`0xFF59`/`0xFF60`) frente a los chunks de 4096 B de `0xFF68` en USB-C. Sin una captura real no se puede implementar sin inventar el protocolo.
+  - *Solución:* Capturar el tráfico USB en Windows con el software oficial de AULA/Epomaker subiendo un GIF con el teclado en modo 2.4G (el «Phase 4 capture plan» de `Docs/Hardware-Protocol-Notes.md`), documentar los layouts verificados y entonces implementar la subida por dongle en `DongleKeyboardDriver` con golden tests, igual que el resto de comandos 2.4G ya validados.
+  - *Prioridad:* **Media (P2)** — bloqueado por la captura del propietario; USB-C cubre el caso de uso hoy (`aulactl screen <gif>`).
+
 ## 🎨 Épica 3: Interfaz de Usuario y Localización (UI / UX)
 
 - [x] **EP3-1: Localización completa al Español** ✅ 2026-12-12 — catálogos `.xcstrings` en/es: AULAStudio 340 claves, AulaKit 70, AulaDesignSystem 14; literales SwiftUI verificados contra `.stringsdata` del compilador. Fuera de alcance deliberado: CLI `aulactl`, nombres técnicos `HIDUsage` y glifos en pantalla del teclado.
