@@ -17,6 +17,9 @@ final class AppEnvironment {
         let demo = ProcessInfo.processInfo.environment["AULA_DEMO"] == "1"
             || UserDefaults.standard.bool(forKey: PreferenceKey.demoMode)
         let environment = AppEnvironment(store: KeyboardStore(demo: demo))
+        environment.store.onLowBattery = { [weak environment] percent in
+            environment?.toasts.show(Toast(.warning, String(localized: "Keyboard battery low (\(percent)%). Plug in USB-C to charge.", bundle: .module)))
+        }
         environment.store.start()
         return environment
     }

@@ -206,7 +206,7 @@ struct TimeSettingsGroup: View {
                     }
                 }
                 .buttonStyle(.studioSecondary)
-                .disabled(!control.isAvailable || control.clockStatus == .writing)
+                .disabled(!control.supportsClockSync || control.clockStatus == .writing)
             }
             if case .failed(let message) = control.clockStatus {
                 Callout(.danger, title: String(localized: "Clock sync failed", bundle: .module), message: message)

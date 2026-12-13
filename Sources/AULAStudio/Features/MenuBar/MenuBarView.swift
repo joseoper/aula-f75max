@@ -34,6 +34,13 @@ struct MenuBarView: View {
                 }
             }
 
+            if let lowBatteryMessage = store.control.lowBatteryMessage {
+                Label(lowBatteryMessage, systemImage: "exclamationmark.triangle.fill")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.warning)
+                    .accessibilityLabel(lowBatteryMessage)
+            }
+
             StudioSlider(String(localized: "Brightness", bundle: .module), level: $store.lighting.brightness, in: LightingSettings.levelRange) { "\($0 * 20)%" }
 
             Picker("Effect", selection: $store.lighting.mode) {
@@ -48,7 +55,7 @@ struct MenuBarView: View {
                     .foregroundStyle(Palette.textTertiary)
             }
 
-            if store.control.isAvailable {
+            if store.control.supportsClockSync {
                 Button {
                     Task { await store.control.syncClock() }
                 } label: {

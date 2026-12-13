@@ -3,11 +3,13 @@ import AulaKit
 import Foundation
 import Observation
 
-/// Everything the app writes to the keyboard over USB-C: lighting, settings, clock and screen.
+/// Everything the app writes to the keyboard: lighting, settings, clock and screen.
 ///
-/// One `WiredKeyboardDriver` (an actor) carries every command, so a clock sync can never
-/// interleave with a lighting write. Lighting and settings edits coalesce, keeping only the
-/// newest values while a write is in flight.
+/// Lighting and settings go over USB-C (`WiredKeyboardDriver`) or the 2.4G receiver
+/// (`DongleKeyboardDriver`), whichever link is primary. Clock sync and screen uploads are
+/// wired-only: the dongle protocol documents neither, so both stay gated to USB-C instead
+/// of inventing packets. Lighting and settings edits coalesce, keeping only the newest
+/// values while a write is in flight.
 @MainActor
 @Observable
 final class KeyboardControl {
@@ -32,9 +34,48 @@ final class KeyboardControl {
         }
     }
 
-    /// Why writing isn't possible right now, or `nil` when USB-C is ready.
+    /// Why writing isn't possible right now, or `nil` when a writable link (USB-C or the
+    /// 2.4G receiver) is ready. Clock/display availability is tracked separately below.
     private(set) var unavailableReason: String? = String(localized: "Keyboard not connected.", bundle: .module)
     var isAvailable: Bool { unavailableReason == nil }
+
+    /// The link currently carrying writes, as last reported by `connectionChanged`.
+    private(set) var connectionKind: ConnectionKind?
+    private(set) var isDemoConnection = false
+
+    var isWired: Bool { !isDemoConnection && connectionKind == .wired }
+    var isDongle: Bool { !isDemoConnection && connectionKind == .dongle }
+    /// Only USB-C can sync the keyboard clock; over the dongle no clock packet is documented.
+    var supportsClockSync: Bool { isWired }
+
+    /// Why screen uploads aren't possible right now, or `nil` when they are. Unlike
+    /// `unavailableReason`, this stays non-nil over the dongle: display-over-2.4G is
+    /// undocumented, so uploads remain wired-only even though lighting/settings work.
+    var displayUnavailableReason: String? {
+        if isDongle {
+            return String(localized: "Screen uploads aren't available over the 2.4G receiver yet. Plug in the USB-C cable to upload to the screen.", bundle: .module)
+        }
+        return unavailableReason
+    }
+
+    /// Last valid percent read from the dongle battery query, or `nil` when not on 2.4G
+    /// (or before the first valid reply). Transient nil/timeout polls leave this untouched.
+    private(set) var dongleBatteryLevel: Int?
+
+    /// Percent that crossed the low-battery threshold, while the alert is showing.
+    /// Cleared when a poll reaches the re-arm level or the dongle link goes away.
+    private(set) var lowBatteryPercent: Int?
+    var isLowBattery: Bool { lowBatteryPercent != nil }
+    var lowBatteryMessage: String? {
+        lowBatteryPercent.map { String(localized: "Keyboard battery low (\($0)%). Plug in USB-C to charge.", bundle: .module) }
+    }
+
+    /// Feed for `KeyboardStore`: called with each valid dongle percent, and with `nil`
+    /// when the dongle link is torn down so the store can drop the live reading.
+    var onDongleBatteryLevel: (@MainActor (Int?) -> Void)?
+    /// Hook for a `ToastCenter` warning: called once per threshold crossing with the
+    /// percent that crossed. The composition root sets this (the store via `AppEnvironment`).
+    var onLowBattery: (@MainActor (Int) -> Void)?
 
     private(set) var lightingStatus: WriteStatus = .idle
     private(set) var settingsStatus: WriteStatus = .idle
@@ -70,6 +111,9 @@ final class KeyboardControl {
     }
 
     private let driver = WiredKeyboardDriver()
+    private let dongleDriver = DongleKeyboardDriver()
+    /// Created lazily on the first dongle connection (its poll closure needs `self`).
+    private var batteryMonitor: BatteryAlertMonitor?
     private var pendingLighting: LightingSettings?
     private var lightingWorker: Task<Void, Never>?
     private var settingsWorker: Task<Void, Never>?
@@ -79,6 +123,12 @@ final class KeyboardControl {
 
     /// Roughly how long the begin and select handshakes take before the time packet goes out.
     private static let clockSendLatency: TimeInterval = 0.2
+
+    /// Low-battery alert rule shared with `BatteryAlertMonitor`: alert once below 15%,
+    /// clear/re-arm at 20%.
+    static let batteryAlertThreshold = 15
+    static let batteryAlertHysteresis = 5
+    static let batteryPollInterval: Duration = .seconds(60)
 
     private enum Keys {
         static let settings = "keyboard.settings.v1"
@@ -100,7 +150,7 @@ final class KeyboardControl {
     private func observeClockChanges() {
         let resync: @Sendable (Notification) -> Void = { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.autoSyncClock, self.isAvailable else { return }
+                guard let self, self.autoSyncClock, self.isWired else { return }
                 // Give USB a moment to come back after wake.
                 try? await Task.sleep(for: .seconds(2))
                 await self.syncClock()
@@ -123,7 +173,8 @@ final class KeyboardControl {
     private func updateClockTimer() {
         clockTimer?.cancel()
         clockTimer = nil
-        guard isAvailable, autoSyncClock else { return }
+        // Wired-only: the dongle link has no documented clock packet, so no timer there.
+        guard isWired, autoSyncClock else { return }
         // Re-sync on every hour: this corrects drift, and in 12-hour mode it turns the
         // firmware's 13:00 into 1:00 right away.
         clockTimer = Task { [weak self] in
@@ -138,7 +189,10 @@ final class KeyboardControl {
     // MARK: Connection
 
     func connectionChanged(to kind: ConnectionKind?, isDemo: Bool) {
-        let wasAvailable = isAvailable
+        let wasDongle = isDongle
+        let wasWired = isWired
+        connectionKind = kind
+        isDemoConnection = isDemo
         switch kind {
         case _ where isDemo:
             unavailableReason = String(localized: "Demo keyboard: changes stay on screen.", bundle: .module)
@@ -147,14 +201,25 @@ final class KeyboardControl {
         case .bluetooth:
             unavailableReason = String(localized: "The F75 Max doesn't accept settings over Bluetooth (AULA's own driver says the same). Plug in the USB-C cable. The keyboard keeps everything when you switch back.", bundle: .module)
         case .dongle:
-            unavailableReason = String(localized: "Settings over the 2.4G receiver are coming soon. Use the USB-C cable for now.", bundle: .module)
+            // Lighting, performance settings and battery work over the 2.4G receiver;
+            // clock sync and screen uploads stay wired-only (see the gates below).
+            unavailableReason = nil
         case nil:
             unavailableReason = String(localized: "Keyboard not connected.", bundle: .module)
         }
-        if isAvailable, !wasAvailable, autoSyncClock {
+
+        if isDongle, !wasDongle {
+            startDongleBatteryPolling()
+        } else if !isDongle, wasDongle {
+            stopDongleBatteryPolling()
+        }
+
+        // Clock sync is wired-only, so it keys off becoming wired (not merely available:
+        // a dongle -> USB-C switch keeps availability but must still sync and re-arm).
+        if isWired, !wasWired, autoSyncClock {
             Task { await syncClock() }
         }
-        if isAvailable != wasAvailable { updateClockTimer() }
+        updateClockTimer()
         if !isAvailable {
             lightingStatus = .idle
             settingsStatus = .idle
@@ -164,6 +229,83 @@ final class KeyboardControl {
                 uploadStatus = .failed(String(localized: "Keyboard disconnected during upload.", bundle: .module))
             }
         }
+    }
+
+    // MARK: Dongle battery (EP2-2)
+
+    /// Polls the dongle battery every `batteryPollInterval` while on 2.4G. Valid polls
+    /// feed the store's battery display through `onDongleBatteryLevel`; nil/timeout polls
+    /// are ignored by both the monitor and the display path (no false alerts, no flicker).
+    private func startDongleBatteryPolling() {
+        let monitor = batteryMonitor ?? makeBatteryMonitor()
+        batteryMonitor = monitor
+        Task { await monitor.start(interval: Self.batteryPollInterval) }
+    }
+
+    private func makeBatteryMonitor() -> BatteryAlertMonitor {
+        let dongleDriver = self.dongleDriver
+        return BatteryAlertMonitor(
+            threshold: Self.batteryAlertThreshold,
+            hysteresisMargin: Self.batteryAlertHysteresis,
+            poll: { [weak self] in
+                let level: Int?
+                do {
+                    level = try await dongleDriver.batteryLevel()
+                } catch {
+                    level = nil
+                }
+                if let level {
+                    await MainActor.run { [weak self] in self?.recordDongleBatteryReading(level) }
+                }
+                return level
+            },
+            onLowBattery: { [weak self] percent in
+                Task { @MainActor [weak self] in self?.handleLowBattery(percent) }
+            }
+        )
+    }
+
+    /// Stops polling, re-arms the monitor for the next dongle session, closes the dongle
+    /// transport and clears all low-battery state.
+    private func stopDongleBatteryPolling() {
+        lowBatteryPercent = nil
+        dongleBatteryLevel = nil
+        onDongleBatteryLevel?(nil)
+        guard let batteryMonitor else { return }
+        let dongleDriver = self.dongleDriver
+        Task {
+            await batteryMonitor.stop()
+            await batteryMonitor.reset()
+            await dongleDriver.close()
+        }
+    }
+
+    private func recordDongleBatteryReading(_ level: Int) {
+        guard isDongle else { return }
+        dongleBatteryLevel = level
+        onDongleBatteryLevel?(level)
+        // Mirror the monitor's re-arm point so the warning clears once charged enough.
+        if level >= Self.batteryAlertThreshold + Self.batteryAlertHysteresis {
+            lowBatteryPercent = nil
+        }
+    }
+
+    private func handleLowBattery(_ percent: Int) {
+        guard isDongle else { return }
+        lowBatteryPercent = percent
+        onLowBattery?(percent)
+    }
+
+    /// Game-mode key locks for `AulaDongleProtocol.GameModeSettings`, derived only from
+    /// documented `KeyboardSettings` fields. There is no standalone "game mode" toggle in
+    /// the model, so it counts as enabled when any key lock is on.
+    static func gameModeSettings(from settings: KeyboardSettings) -> AulaDongleProtocol.GameModeSettings {
+        AulaDongleProtocol.GameModeSettings(
+            enabled: settings.disableWindowsKey || settings.disableAltF4 || settings.disableAltTab,
+            disableAltTab: settings.disableAltTab,
+            disableAltF4: settings.disableAltF4,
+            disableWindowsKey: settings.disableWindowsKey
+        )
     }
 
     // MARK: Lighting
@@ -185,7 +327,11 @@ final class KeyboardControl {
             pendingLighting = nil
             lightingStatus = .writing
             do {
-                try await driver.applyLighting(next)
+                if isDongle {
+                    try await dongleDriver.applyLighting(next)
+                } else {
+                    try await driver.applyLighting(next)
+                }
                 lightingStatus = .done
             } catch {
                 lightingStatus = .failed(error.localizedDescription)
@@ -215,7 +361,11 @@ final class KeyboardControl {
             settingsDirty = false
             settingsStatus = .writing
             do {
-                try await driver.applySettings(settings)
+                if isDongle {
+                    try await dongleDriver.applyPerformance(settings, gameMode: Self.gameModeSettings(from: settings))
+                } else {
+                    try await driver.applySettings(settings)
+                }
                 settingsStatus = .done
             } catch {
                 settingsStatus = .failed(error.localizedDescription)
@@ -227,7 +377,9 @@ final class KeyboardControl {
     // MARK: Clock
 
     func syncClock() async {
-        guard isAvailable else { return }
+        // Wired-only: no clock packet is documented for the dongle (or Bluetooth/demo),
+        // so this is a silent no-op rather than a failing write on those links.
+        guard isWired else { return }
         clockStatus = .writing
         do {
             let now = Date()
@@ -254,6 +406,12 @@ final class KeyboardControl {
     @discardableResult
     func uploadScreen(_ frames: [DisplayEncoder.Frame]) async -> Bool {
         guard isAvailable, !isUploading else { return false }
+        // Dongle is "available" for lighting/settings, but screen upload over 2.4G is
+        // undocumented, so it refuses here with its own reason instead of sending.
+        guard displayUnavailableReason == nil else {
+            uploadStatus = .failed(displayUnavailableReason ?? String(localized: "Screen uploads aren't available over the 2.4G receiver yet. Plug in the USB-C cable to upload to the screen.", bundle: .module))
+            return false
+        }
         upload = UploadState(sent: 0, total: 0, startedAt: Date())
         let stream = await Task.detached(priority: .userInitiated) { DisplayEncoder.stream(for: frames) }.value
         let total = stream.count / DisplayEncoder.chunkLength

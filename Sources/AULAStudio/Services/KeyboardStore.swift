@@ -60,9 +60,15 @@ final class KeyboardStore {
         let date: Date
     }
 
-    /// Live level. The keyboard reports it over Bluetooth (GATT Battery Service); AULA's own driver
-    /// only reads it over 2.4G. It's `nil` on USB-C.
+    /// Live level. Reported over Bluetooth (GATT Battery Service) or polled over the 2.4G
+    /// receiver (`KeyboardControl`'s dongle battery polling feeds `applyDongleBattery`).
+    /// It's `nil` on USB-C.
     private(set) var batteryLevel: Int?
+
+    /// Hook for a `ToastCenter` low-battery warning, forwarded from `KeyboardControl`
+    /// (called once per threshold crossing with the percent that crossed). The composition
+    /// root (`AppEnvironment`) assigns this; views can also bind `control.lowBatteryMessage`.
+    var onLowBattery: (@MainActor (Int) -> Void)?
     /// Most recent real reading, kept across restarts and connection changes.
     private(set) var lastBatteryReading: BatteryReading? {
         didSet {
@@ -125,6 +131,14 @@ final class KeyboardStore {
         if !demo {
             lastBatteryReading = UserDefaults.standard.data(forKey: DefaultsKey.lastBattery)
                 .flatMap { try? JSONDecoder().decode(BatteryReading.self, from: $0) }
+        }
+        // Dongle battery polls land in the same live/last-reading path as Bluetooth GATT.
+        // Demo never reaches this: `control.isDongle` is false in demo, so no poll runs.
+        control.onDongleBatteryLevel = { [weak self] level in
+            self?.applyDongleBattery(level: level)
+        }
+        control.onLowBattery = { [weak self] percent in
+            self?.onLowBattery?(percent)
         }
     }
 
@@ -223,6 +237,20 @@ final class KeyboardStore {
             bluetooth?.stop()
         }
         if primary == nil { batteryLevel = nil }
+    }
+
+    /// A valid dongle percent becomes the live level (and the persisted last reading).
+    /// `nil` means the dongle link was torn down: drop the live level so `displayedBatteryLevel`
+    /// falls back to the last reading; a Bluetooth link, if any, repopulates it via GATT.
+    private func applyDongleBattery(level: Int?) {
+        guard !isDemo else { return }
+        if let level {
+            guard primary?.kind == .dongle else { return }
+            batteryLevel = level
+            lastBatteryReading = BatteryReading(level: level, date: Date())
+        } else {
+            batteryLevel = nil
+        }
     }
 
     private func apply(bluetoothInfo info: BluetoothKeyboardInfo?) {

@@ -53,7 +53,7 @@ struct CommandPalette: View {
                 router.section = .settings
             },
             Command(id: "clock", title: String(localized: "Sync Keyboard Clock", bundle: .module), subtitle: String(localized: "USB-C", bundle: .module), symbol: "clock.arrow.2.circlepath") {
-                guard store.control.isAvailable else {
+                guard store.control.supportsClockSync else {
                     toasts.show(Toast(.warning, String(localized: "Connect USB-C to sync the clock", bundle: .module)))
                     return
                 }
