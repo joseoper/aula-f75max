@@ -1,0 +1,27 @@
+node_modules/
+.git/
+dist/
+build/
+.build/
+venv/
+.venv/
+.codegraph/
+*.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+*.min.js
+*.min.css
+*.map
+*.stl
+*.glb
+*.dmg
+*.icns
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.pdf
+
+# Repo-specific generated/data exclusions
+website/public/downloads/
