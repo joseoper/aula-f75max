@@ -1,5 +1,6 @@
 import AppKit
 import AulaDesignSystem
+import Combine
 import AulaKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -30,12 +31,9 @@ struct DisplayView: View {
     @State private var panDragTranslation: CGSize = .zero
     @State private var panDragStart: DisplayEncoder.CropTransform?
 
-    private enum DefaultsKey {
-        static let lastGIF = "display.lastGIFFileName.v1"
-        static let fitMode = "display.fitMode.v1"
-        static let playbackSpeed = "display.playbackSpeed.v1"
-        static let crop = "display.crop.v1"
-    }
+    /// Token identifying this view's own `DisplayPreferences.save()` calls,
+    /// so `.displayPreferencesDidChange` handler can ignore its own echo.
+    @State private var preferencesOrigin = UUID()
 
     /// Measured on the F75 Max: about 145 ms per 4096-byte chunk over USB-C.
     private static let secondsPerChunk = 0.145
@@ -52,7 +50,7 @@ struct DisplayView: View {
                         .foregroundStyle(Palette.textSecondary)
                 }
 
-                if let reason = control.unavailableReason {
+                if let reason = control.displayUnavailableReason {
                     Callout(.info, title: String(localized: "Connect USB-C to upload", bundle: .module), message: reason)
                 }
 
@@ -82,6 +80,9 @@ struct DisplayView: View {
         }
         .onChange(of: crop.zoom) { scheduleReencode() }
         .onAppear { restoreLastSelection() }
+        .onReceive(NotificationCenter.default.publisher(for: .displayPreferencesDidChange)) { notification in
+            handleExternalDisplayPreferences(notification)
+        }
     }
 
     // MARK: Preview
@@ -193,7 +194,7 @@ struct DisplayView: View {
                             Label("Upload to Keyboard", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.studioPrimary)
-                        .disabled(frames.isEmpty || !control.isAvailable || isDecoding)
+                        .disabled(frames.isEmpty || control.displayUnavailableReason != nil || isDecoding)
 
                         switch control.uploadStatus {
                         case .done:
@@ -283,9 +284,9 @@ struct DisplayView: View {
         WidgetsPanel(
             batteryPercent: store.displayedBatteryLevel.map(Double.init),
             isDemo: store.isDemo,
-            isAvailable: control.isAvailable,
+            isAvailable: control.displayUnavailableReason == nil,
             isUploading: control.isUploading,
-            unavailableReason: control.unavailableReason,
+            unavailableReason: control.displayUnavailableReason,
             onSend: { framesToSend, label in await upload(framesToSend, label: label) }
         )
     }
@@ -477,46 +478,64 @@ struct DisplayView: View {
         fileName = nil
         decodeError = nil
         lastLibraryFileName = nil
-        UserDefaults.standard.removeObject(forKey: DefaultsKey.lastGIF)
+        UserDefaults.standard.removeObject(forKey: DisplayPreferences.DefaultsKey.lastGIF)
         store.control.clearUploadStatus()
     }
 
     // MARK: Persistence (BUG-3)
 
-    /// Namespaced UserDefaults keys: last GIF (library-relative filename),
-    /// fit mode, playback speed factor and crop transform.
+    /// Persists via `DisplayPreferences` (same keys/formats as before),
+    /// tagged with this view's origin token so the
+    /// `.displayPreferencesDidChange` handler ignores the echo.
     private func persistDisplayDefaults() {
-        let defaults = UserDefaults.standard
-        if let lastLibraryFileName {
-            defaults.set(lastLibraryFileName, forKey: DefaultsKey.lastGIF)
-        }
-        defaults.set(fit.rawValue, forKey: DefaultsKey.fitMode)
-        defaults.set(playbackSpeed.factor, forKey: DefaultsKey.playbackSpeed)
-        if let data = try? JSONEncoder().encode(crop.clamped) {
-            defaults.set(data, forKey: DefaultsKey.crop)
-        }
+        DisplayPreferences(
+            fitMode: fit,
+            playbackSpeed: playbackSpeed,
+            crop: crop,
+            lastGIFFileName: lastLibraryFileName
+        ).save(origin: preferencesOrigin)
     }
 
     private func restoreLastSelection() {
         guard !didRestoreLastSelection else { return }
         didRestoreLastSelection = true
-        let defaults = UserDefaults.standard
-        if let raw = defaults.string(forKey: DefaultsKey.fitMode),
-           let restored = DisplayEncoder.FitMode(rawValue: raw) {
-            fit = restored
-        }
-        playbackSpeed = DisplayEncoder.PlaybackSpeed(rawValue: defaults.double(forKey: DefaultsKey.playbackSpeed)) ?? .normalSpeed
-        if let data = defaults.data(forKey: DefaultsKey.crop),
-           let restored = try? JSONDecoder().decode(DisplayEncoder.CropTransform.self, from: data) {
-            crop = restored.clamped
-        }
-        guard let last = defaults.string(forKey: DefaultsKey.lastGIF),
+        let preferences = DisplayPreferences.current()
+        fit = preferences.fitMode
+        playbackSpeed = preferences.playbackSpeed
+        crop = preferences.crop
+        guard let last = preferences.lastGIFFileName,
               let item = library.item(forFileName: last),
               let data = library.data(for: item) else { return }
         library.markUsed(id: item.id)
         lastLibraryFileName = item.fileName
         sourceData = data
         fileName = item.displayName
+        reencode()
+    }
+
+    /// Reloads preferences saved elsewhere (e.g. applying a profile writes
+    /// them via `ProfileStore.apply`). Loop guard: our own saves carry
+    /// `preferencesOrigin` and are ignored here; this handler never saves
+    /// itself — the `onChange` handlers re-persist any state change with our
+    /// origin token, whose echo is then ignored, so the cycle terminates.
+    /// A save carrying identical values is also a no-op.
+    private func handleExternalDisplayPreferences(_ notification: Notification) {
+        if let origin = notification.userInfo?[DisplayPreferences.originUserInfoKey] as? UUID,
+           origin == preferencesOrigin { return }
+        let preferences = DisplayPreferences.current()
+        let gifChanged = preferences.lastGIFFileName != nil && preferences.lastGIFFileName != lastLibraryFileName
+        guard preferences.fitMode != fit || preferences.playbackSpeed != playbackSpeed || preferences.crop != crop.clamped || gifChanged else { return }
+        fit = preferences.fitMode
+        playbackSpeed = preferences.playbackSpeed
+        crop = preferences.crop
+        if gifChanged, let last = preferences.lastGIFFileName,
+           let item = library.item(forFileName: last),
+           let data = library.data(for: item) {
+            library.markUsed(id: item.id)
+            lastLibraryFileName = item.fileName
+            sourceData = data
+            fileName = item.displayName
+        }
         reencode()
     }
 

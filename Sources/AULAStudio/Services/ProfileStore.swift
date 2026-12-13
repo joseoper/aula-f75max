@@ -2,7 +2,59 @@ import AulaKit
 import Foundation
 import Observation
 
-/// One named snapshot of the keyboard's lighting and device settings.
+/// The Display-screen portion of a profile snapshot: fit mode, playback
+/// speed, crop transform and the last GIF's library filename. Stored as
+/// plain scalars so `profiles.json` stays decoupled from `DisplayEncoder`.
+struct DisplayProfileSnapshot: Codable, Hashable, Sendable {
+    var fitModeRaw: String
+    var playbackSpeedFactor: Double
+    var cropZoom: Double
+    var cropPanX: Double
+    var cropPanY: Double
+    var lastGIFFileName: String?
+
+    init(
+        fitModeRaw: String,
+        playbackSpeedFactor: Double,
+        cropZoom: Double,
+        cropPanX: Double,
+        cropPanY: Double,
+        lastGIFFileName: String?
+    ) {
+        self.fitModeRaw = fitModeRaw
+        self.playbackSpeedFactor = playbackSpeedFactor
+        self.cropZoom = cropZoom
+        self.cropPanX = cropPanX
+        self.cropPanY = cropPanY
+        self.lastGIFFileName = lastGIFFileName
+    }
+
+    init(_ preferences: DisplayPreferences) {
+        let crop = preferences.crop.clamped
+        self.init(
+            fitModeRaw: preferences.fitMode.rawValue,
+            playbackSpeedFactor: preferences.playbackSpeed.factor,
+            cropZoom: crop.zoom,
+            cropPanX: crop.panX,
+            cropPanY: crop.panY,
+            lastGIFFileName: preferences.lastGIFFileName
+        )
+    }
+
+    /// The live preferences this snapshot applies, with the same fallbacks
+    /// as `DisplayPreferences.current()` for unrecognised raw values.
+    func preferences() -> DisplayPreferences {
+        DisplayPreferences(
+            fitMode: DisplayEncoder.FitMode(rawValue: fitModeRaw) ?? .fill,
+            playbackSpeed: DisplayEncoder.PlaybackSpeed(rawValue: playbackSpeedFactor) ?? .normalSpeed,
+            crop: DisplayEncoder.CropTransform(zoom: cropZoom, panX: cropPanX, panY: cropPanY),
+            lastGIFFileName: lastGIFFileName
+        )
+    }
+}
+
+/// One named snapshot of the keyboard's lighting, device settings and
+/// Display preferences.
 struct KeyboardProfile: Identifiable, Codable, Hashable, Sendable {
     var id: UUID
     var name: String
@@ -13,6 +65,10 @@ struct KeyboardProfile: Identifiable, Codable, Hashable, Sendable {
     var updatedAt: Date
     var lighting: LightingSettings
     var keyboardSettings: KeyboardSettings
+    /// Display preferences snapshot. Optional so profiles saved before
+    /// display state was captured (and the built-ins) still decode; `nil`
+    /// means applying the profile leaves the Display screen untouched.
+    var display: DisplayProfileSnapshot?
 
     init(
         id: UUID = UUID(),
@@ -21,7 +77,8 @@ struct KeyboardProfile: Identifiable, Codable, Hashable, Sendable {
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         lighting: LightingSettings,
-        keyboardSettings: KeyboardSettings
+        keyboardSettings: KeyboardSettings,
+        display: DisplayProfileSnapshot? = nil
     ) {
         self.id = id
         self.name = name
@@ -30,6 +87,7 @@ struct KeyboardProfile: Identifiable, Codable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.lighting = lighting
         self.keyboardSettings = keyboardSettings
+        self.display = display
     }
 }
 
@@ -62,22 +120,32 @@ final class ProfileStore {
 
     // MARK: - Snapshot / apply
 
-    /// The current lighting + keyboard settings, as a profile snapshot.
-    func snapshot(from store: KeyboardStore) -> (lighting: LightingSettings, keyboardSettings: KeyboardSettings) {
-        (store.lighting, store.control.settings)
+    /// The current lighting + keyboard settings + Display preferences, as a
+    /// profile snapshot.
+    func snapshot(from store: KeyboardStore) -> (lighting: LightingSettings, keyboardSettings: KeyboardSettings, display: DisplayProfileSnapshot) {
+        (store.lighting, store.control.settings, DisplayProfileSnapshot(DisplayPreferences.current()))
     }
 
-    /// Whether `profile` exactly matches what the keyboard is set to right now.
+    /// Whether `profile` exactly matches what the keyboard is set to right
+    /// now. The Display snapshot is compared too when the profile has one.
     func matchesCurrent(_ profile: KeyboardProfile, store: KeyboardStore) -> Bool {
-        profile.lighting == store.lighting && profile.keyboardSettings == store.control.settings
+        guard profile.lighting == store.lighting && profile.keyboardSettings == store.control.settings else { return false }
+        guard let display = profile.display else { return true }
+        return display == DisplayProfileSnapshot(DisplayPreferences.current())
     }
 
     /// Applies a profile through the same paths the Lighting/Settings screens
     /// use: `KeyboardStore.lighting` (persists + `KeyboardControl.applyLighting`)
     /// and `KeyboardControl.settings` (persists + queues the settings write).
+    /// A captured Display snapshot is written through `DisplayPreferences.save()`
+    /// last, which posts `.displayPreferencesDidChange` so a live `DisplayView`
+    /// reloads and re-encodes.
     func apply(_ profile: KeyboardProfile, to store: KeyboardStore) {
         store.lighting = profile.lighting
         store.control.settings = profile.keyboardSettings
+        if let display = profile.display {
+            display.preferences().save()
+        }
     }
 
     // MARK: - CRUD
@@ -91,7 +159,8 @@ final class ProfileStore {
         let profile = KeyboardProfile(
             name: uniqueName(trimmed),
             lighting: snap.lighting,
-            keyboardSettings: snap.keyboardSettings
+            keyboardSettings: snap.keyboardSettings,
+            display: snap.display
         )
         profiles.append(profile)
         persist()
@@ -119,7 +188,8 @@ final class ProfileStore {
             name: uniqueName(String(localized: "\(source.name) Copy", bundle: .module)),
             isBuiltIn: false,
             lighting: source.lighting,
-            keyboardSettings: source.keyboardSettings
+            keyboardSettings: source.keyboardSettings,
+            display: source.display
         )
         profiles.append(copy)
         persist()

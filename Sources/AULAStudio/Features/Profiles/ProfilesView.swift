@@ -2,13 +2,11 @@ import AulaDesignSystem
 import AulaKit
 import SwiftUI
 
-/// Profiles: named snapshots of the current lighting + keyboard settings.
+/// Profiles: named snapshots of the current lighting, keyboard settings
+/// and Display preferences (fit, playback speed, crop, last GIF).
 /// Applying one goes through `KeyboardStore`/`KeyboardControl`, exactly like
-/// editing the Lighting and Settings screens by hand.
-///
-/// Screen image, fit and GIF speed are intentionally not part of a profile:
-/// they live in local `@State` on `DisplayView` and are not reachable from
-/// the store/environment, so there is nothing clean to snapshot yet.
+/// editing the Lighting and Settings screens by hand; the Display part is
+/// written via `DisplayPreferences.save()`, which notifies `DisplayView`.
 struct ProfilesView: View {
     @Environment(KeyboardStore.self) private var keyboardStore
     @Environment(ToastCenter.self) private var toasts
@@ -145,10 +143,6 @@ struct ProfilesView: View {
                     }
 
                     snapshotCard(profile)
-
-                    Text("Screen image, sizing and GIF speed aren't stored in profiles yet — they live on the Display screen.")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.textTertiary)
                 }
                 .padding(Spacing.xl)
                 .pageContainer(.readable)
@@ -201,6 +195,18 @@ struct ProfilesView: View {
                     PropertyRow(String(localized: "Sleep after", bundle: .module), value: settings.sleepTime.title)
                     PropertyRow(String(localized: "Disabled keys", bundle: .module), value: disabledKeysSummary(settings))
                     PropertyRow(String(localized: "Fn switch (media keys)", bundle: .module), value: settings.fnSwitch ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module))
+                }
+
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text("Display").font(Typography.label).foregroundStyle(Palette.textSecondary)
+                    if let display = profile.display {
+                        PropertyRow(String(localized: "Sizing", bundle: .module), value: DisplayEncoder.FitMode(rawValue: display.fitModeRaw)?.title ?? display.fitModeRaw)
+                        PropertyRow(String(localized: "Playback speed", bundle: .module), value: DisplayEncoder.PlaybackSpeed(rawValue: display.playbackSpeedFactor)?.title ?? String(format: "%.1fx", display.playbackSpeedFactor))
+                        PropertyRow(String(localized: "Crop", bundle: .module), value: String(format: "%.1fx · %.2f / %.2f", display.cropZoom, display.cropPanX, display.cropPanY))
+                        PropertyRow(String(localized: "GIF", bundle: .module), value: display.lastGIFFileName ?? String(localized: "None", bundle: .module), monospaced: display.lastGIFFileName != nil)
+                    } else {
+                        PropertyRow(String(localized: "Display", bundle: .module), value: String(localized: "Not included", bundle: .module))
+                    }
                 }
             }
         }

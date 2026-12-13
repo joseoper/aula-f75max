@@ -5169,22 +5169,6 @@
         }
       }
     },
-    "Settings over the 2.4G receiver are coming soon. Use the USB-C cable for now.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings over the 2.4G receiver are coming soon. Use the USB-C cable for now."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los ajustes por el receptor 2.4G llegarán pronto. Usa el cable USB-C por ahora."
-          }
-        }
-      }
-    },
     "Keyboard disconnected during upload.": {
       "localizations": {
         "en": {
@@ -5309,6 +5293,134 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bloq Mayús activado"
+          }
+        }
+      }
+    },
+    "Screen uploads aren't available over the 2.4G receiver yet. Plug in the USB-C cable to upload to the screen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen uploads aren't available over the 2.4G receiver yet. Plug in the USB-C cable to upload to the screen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las subidas a la pantalla aún no están disponibles por el receptor 2.4G. Conecta el cable USB-C para subirlas a la pantalla."
+          }
+        }
+      }
+    },
+    "Keyboard battery low (%lld%%). Plug in USB-C to charge.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard battery low (%lld%%). Plug in USB-C to charge."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La batería del teclado está baja (%lld%%). Conecta el USB-C para cargarla."
+          }
+        }
+      }
+    },
+    "Reading battery over 2.4G…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading battery over 2.4G…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la batería por 2.4G…"
+          }
+        }
+      }
+    },
+    "Live over 2.4G": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live over 2.4G"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En vivo por 2.4G"
+          }
+        }
+      }
+    },
+    "Last 2.4G reading, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 2.4G reading, %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última lectura por 2.4G, %@"
+          }
+        }
+      }
+    },
+    "Crop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crop"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorte"
+          }
+        }
+      }
+    },
+    "GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GIF"
+          }
+        }
+      }
+    },
+    "Not included": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not included"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No incluido"
           }
         }
       }
