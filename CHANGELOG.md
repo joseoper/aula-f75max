@@ -14,12 +14,15 @@ versioning follows the app's own releases.
   (EP1-3); playback speed control 0.5×–2× with 30–500 ms delay normalization
   (EP1-4, BUG-2); last GIF / fit / speed / crop restored across launches (BUG-3).
 - **2.4G dongle (EP2):** typed 32-byte packet builders with checksum and
-  golden-byte tests, `DongleKeyboardDriver` with injectable transport, and a
-  low-battery alert monitor core (threshold + hysteresis). Not yet validated
-  on physical hardware.
+  golden-byte tests, `DongleKeyboardDriver` with injectable transport, now
+  routed from the app for lighting, settings and battery (screen upload and
+  clock sync remain USB-C-only). Low-battery alerts below 15% (persistent
+  menu-bar warning + toast, re-arming at 20%). Not yet validated on
+  physical hardware.
 - **UI (EP3):** full Spanish localization via `.xcstrings` catalogs
   (AULAStudio, AulaKit, AulaDesignSystem; English source retained); real
-  Profiles section with persistent JSON snapshots and Default/Gaming built-ins.
+  Profiles section with persistent JSON snapshots (lighting, keyboard
+  settings and display fit/speed/crop/GIF) and Default/Gaming built-ins.
 - **Widgets (EP4):** system metrics widget and analog/digital watchfaces
   rendered at 128×128 (pure, testable generators) with a Display panel that
   samples real CPU/memory/battery on this Mac and sends frames through the

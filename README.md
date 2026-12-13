@@ -14,14 +14,17 @@ AULA doesn't make software for Mac, so this app fills the gap. It's built native
 ## Features
 
 - **Lighting:** all 20 built-in effects, color, brightness, speed and direction, with a live preview.
-- **Screen:** upload pictures and animated GIFs (up to 255 frames) to the 128×128 display.
+- **Screen:** upload pictures and animated GIFs (up to 255 frames, longer animations are downsampled with accumulated delays) to the 128×128 display — with a GIF library and favourites, a pan & zoom crop editor, and playback speed control (0.5×–2×). Your last image and settings are restored next launch.
+- **Profiles:** save complete snapshots (lighting, keyboard settings and display) and re-apply them in one click.
+- **System widget & watchfaces:** render this Mac's CPU, memory and battery — or an analog/digital clock — onto the keyboard screen.
+- **Español:** the whole UI is localized in English and Spanish (`.xcstrings`).
 - **Clock:** syncs automatically when you plug in, with optional 12-hour display.
 - **Keyboard settings:** key response time, sleep timer, Windows/Alt+F4/Alt+Tab locks, Fn switch.
 - **Battery:** live level over Bluetooth, with the last reading remembered.
 - **Live preview:** an on-screen F75 Max that mirrors your key presses and knob turns, plus a Key Tester.
 - **Menu bar companion** and a **⌘K command palette.**
 
-Changes are made over the **USB-C cable**, and the keyboard keeps them when you switch back to Bluetooth.
+Changes are made over the **USB-C cable** or the **2.4G receiver** (lighting, settings and battery; screen uploads and clock sync stay USB-C-only for now), and the keyboard keeps them when you switch back to Bluetooth. The 2.4G driver is new and not yet validated on physical hardware — see [Docs/backlog.md](Docs/backlog.md).
 
 ## Download
 
@@ -61,8 +64,9 @@ The Makefile handles two Command Line Tools quirks automatically: it builds agai
 | | USB-C | 2.4G | Bluetooth |
 |---|---|---|---|
 | Live key preview | ✅ | ✅ | ✅ |
-| Lighting, screen upload, clock, settings | ✅ | coming soon | ❌ not supported by the keyboard (AULA's driver says the same) |
-| Battery level | — | — | ✅ |
+| Lighting & settings | ✅ | ✅ new driver (pending hardware validation) | ❌ not supported by the keyboard (AULA's driver says the same) |
+| Screen upload & clock sync | ✅ | ❌ USB-C only | ❌ |
+| Battery level | — | ✅ new driver (pending hardware validation), with low-battery alerts below 15% | ✅ |
 
 Over Bluetooth the F75 Max exposes no configuration channel (verified). Details: [Docs/Hardware-Protocol-Notes.md](Docs/Hardware-Protocol-Notes.md).
 
@@ -71,19 +75,20 @@ Over Bluetooth the F75 Max exposes no configuration channel (verified). Details:
 ```
 Sources/
 ├── AulaKit/                  Hardware and domain. No UI. Unit-tested.
-│   ├── HID/                  IOKit discovery, key events, USB-C driver (lighting, settings, clock, screen)
-│   ├── Bluetooth/            Battery and firmware over Bluetooth
-│   ├── Protocol/             Packet builders with golden-byte tests
-│   ├── Display/              Image and GIF encoder for the 128×128 screen
+│   ├── HID/                  IOKit discovery, key events, USB-C driver (lighting, settings, clock, screen) and 2.4G dongle driver
+│   ├── Bluetooth/            Battery and firmware over Bluetooth, low-battery alert monitor
+│   ├── Protocol/             Packet builders with golden-byte tests (wired + 2.4G dongle)
+│   ├── Display/              Image and GIF encoder for the 128×128 screen (downsampling, crop, playback speed)
+│   ├── Widgets/              System-metrics widget and watchface frame generators
 │   ├── Keymap/               HID usages, layout model, F75 Max layout
 │   └── RGB/                  LEDColor, firmware lighting modes, preview engine
 ├── AulaDesignSystem/         Tokens (spacing, radius, type, palette, motion) and components
 ├── AULAStudio/               The app (MVVM, feature-first)
 │   ├── App/                  @main, composition root (DI)
-│   ├── Services/             KeyboardStore, KeyboardControl (USB-C writes), demo sources
+│   ├── Services/             KeyboardStore, KeyboardControl (USB-C + 2.4G writes), GifLibraryStore, ProfileStore, DisplayPreferences, metric sampler, demo sources
 │   ├── Navigation/           Sections, router, sidebar, ⌘K palette
 │   ├── Components/Keyboard/  KeyboardStage, LEDLightView, DisplayScreenPreview
-│   └── Features/             Dashboard, Lighting, Display, Settings, MenuBar
+│   └── Features/             Dashboard, Lighting, Display, Profiles, Settings, MenuBar
 └── aulactl/                  Developer CLI for HID diagnostics
 Tests/
 ├── AulaKitTests/             Layout geometry, colors, lighting engine, endpoint classification
@@ -117,7 +122,7 @@ Built by **mohin7**.
 
 ## Credits
 
-Early protocol notes built on the MIT-licensed community project [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver). No code was copied. Every command AULA Studio uses has been verified on real hardware.
+Early protocol notes built on the MIT-licensed community project [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver). No code was copied. Commands over USB-C have been verified on real hardware; the newer 2.4G receiver driver is built from the documented packet layouts in [Docs/Hardware-Protocol-Notes.md](Docs/Hardware-Protocol-Notes.md) and is still pending on-hardware validation (see [Docs/backlog.md](Docs/backlog.md)).
 
 ## License
 

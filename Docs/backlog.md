@@ -30,7 +30,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
 
 ## ⚡ Épica 2: Soporte Inalámbrico y Driver 2.4G Dongle
 
-- [ ] **EP2-1: Implementación del Driver para Receptor 2.4G (`05AC:024F`)** 🟡 código + tests ✅ 2026-12-12; **validación con dongle/teclado físico pendiente (bloqueado por hardware)** — `AulaDongleProtocol` (builders tipados 32 B + checksum, golden tests), `DongleKeyboardDriver` con transporte inyectable y tests con fake. Sin verificar en hardware: no marcar como hecho hasta probarlo con receptor real.
+- [ ] **EP2-1: Implementación del Driver para Receptor 2.4G (`05AC:024F`)** 🟡 código + tests ✅ 2026-12-12; **validación con dongle/teclado físico pendiente (bloqueado por hardware)** — `AulaDongleProtocol` (builders tipados 32 B + checksum, golden tests), `DongleKeyboardDriver` con transporte inyectable y tests con fake. Cableado en la app (2026-12-12): `KeyboardControl` enruta iluminación, ajustes y batería por el dongle; pantalla y reloj siguen solo por USB-C (no documentados en 2.4G). Sin verificar en hardware: no marcar como hecho hasta probarlo con receptor real.
   - *Problema:* La aplicación actualmente solo envía configuraciones sobre el cable USB-C. Al conectar el receptor inalámbrico USB, la configuración se desactiva.
   - *Solución:* Implementar `DongleDriver` usando los endpoints documentados (`0xFF59` command page y `0xFF60` data page con reportes de 32 bytes y checksum).
   - *Funciones posibles sobre 2.4G:*
@@ -39,7 +39,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
     - Ajuste de reposo (*sleep*) y modo juego.
   - *Prioridad:* **Alta (P1)**
 
-- [ ] **EP2-2: Notificaciones de batería baja del sistema** 🟡 núcleo ✅ 2026-12-12; cableado UI pendiente de EP2-1 — `BatteryAlertMonitor` (umbral 15 %, histéresis 5 %, disparo único con re-armado, tests con polls scriptados). La alerta en menú de barra queda para cuando la consulta de batería 2.4G esté validada en hardware.
+- [ ] **EP2-2: Notificaciones de batería baja del sistema** 🟡 núcleo ✅ 2026-12-12; cableado UI pendiente de EP2-1 — `BatteryAlertMonitor` (umbral 15 %, histéresis 5 %, disparo único con re-armado, tests con polls scriptados). Cableado en la app (2026-12-12): `KeyboardControl` sondea la batería por el dongle cada 60 s alimentando el nivel en vivo de la app; por debajo del 15 % hay aviso persistente en el menú de barra y un toast (re-armado al 20 %). Pendiente solo la validación física de la consulta de batería 2.4G.
   - *Solución:* Monitor en segundo plano vía menú de barra de macOS con alerta al descender del 15% de batería.
   - *Prioridad:* **Baja (P3)**
 
@@ -52,7 +52,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
   - *Solución:* Sistema de localización `.xcstrings` / strings nativas con soporte para Español e Inglés.
   - *Prioridad:* **Alta (P1)**
 
-- [x] **EP3-2: Secciones pendientes en la navegación (Completar Placeholders)** ✅ 2026-12-12 (solo Profiles, como pedía el backlog) — `ProfileStore` + `ProfilesView`: snapshots de iluminación y ajustes persistidos en JSON, built-ins Default/Gaming, CRUD completo. Limitación conocida: el snapshot no incluye fit/velocidad/GIF de Display (ese estado vive en la vista; persiste globalmente vía BUG-3). Keymap/Macros/Firmware siguen como placeholder.
+- [x] **EP3-2: Secciones pendientes en la navegación (Completar Placeholders)** ✅ 2026-12-12 (solo Profiles, como pedía el backlog) — `ProfileStore` + `ProfilesView`: snapshots de iluminación y ajustes persistidos en JSON, built-ins Default/Gaming, CRUD completo. El snapshot incluye también fit, velocidad, recorte y último GIF de Display vía `DisplayPreferences` (2026-12-12). Keymap/Macros/Firmware siguen como placeholder.
   - *Problema:* Las pestañas `Keymap`, `Macros`, `Profiles` y `Firmware` son vistas estáticas de *Upcoming feature*.
   - *Solución:* Implementar al menos la sección de **Perfiles (Profiles)** para guardar configuraciones de color y pantalla según la tarea del usuario.
   - *Prioridad:* **Media (P2)**
