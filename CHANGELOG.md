@@ -17,8 +17,8 @@ versioning follows the app's own releases.
   golden-byte tests, `DongleKeyboardDriver` with injectable transport, now
   routed from the app for lighting, settings and battery (screen upload and
   clock sync remain USB-C-only). Low-battery alerts below 15% (persistent
-  menu-bar warning + toast, re-arming at 20%). Not yet validated on
-  physical hardware.
+  menu-bar warning + toast, re-arming at 20%). Validated on real hardware
+  2026-12-12: lighting applies over 2.4G and the battery query replies.
 - **UI (EP3):** full Spanish localization via `.xcstrings` catalogs
   (AULAStudio, AulaKit, AulaDesignSystem; English source retained); real
   Profiles section with persistent JSON snapshots (lighting, keyboard
@@ -36,5 +36,5 @@ versioning follows the app's own releases.
 
 ### Notes
 
-- Backlog status per item (including hardware-blocked validation for the 2.4G
-  dongle) lives in `Docs/backlog.md`.
+- Backlog status per item lives in `Docs/backlog.md` — the full backlog is
+  now complete, including the 2.4G dongle validated on hardware.

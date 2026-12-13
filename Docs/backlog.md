@@ -30,7 +30,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
 
 ## ⚡ Épica 2: Soporte Inalámbrico y Driver 2.4G Dongle
 
-- [ ] **EP2-1: Implementación del Driver para Receptor 2.4G (`05AC:024F`)** 🟡 código + tests ✅ 2026-12-12; **validación con dongle/teclado físico pendiente (bloqueado por hardware)** — `AulaDongleProtocol` (builders tipados 32 B + checksum, golden tests), `DongleKeyboardDriver` con transporte inyectable y tests con fake. Cableado en la app (2026-12-12): `KeyboardControl` enruta iluminación, ajustes y batería por el dongle; pantalla y reloj siguen solo por USB-C (no documentados en 2.4G). Sin verificar en hardware: no marcar como hecho hasta probarlo con receptor real.
+- [x] **EP2-1: Implementación del Driver para Receptor 2.4G (`05AC:024F`)** ✅ 2026-12-12 — **validado en hardware real por el propietario**: iluminación aplicada por 2.4G (CLI `aulactl dongle rgb` estático rojo + pestaña Lighting de la app) y consulta de batería respondiendo (91%). `AulaDongleProtocol` (builders 32 B + checksum), `DongleKeyboardDriver` cableado en `KeyboardControl` para iluminación/ajustes/batería; pantalla y reloj siguen solo por USB-C (no documentados en 2.4G).
   - *Problema:* La aplicación actualmente solo envía configuraciones sobre el cable USB-C. Al conectar el receptor inalámbrico USB, la configuración se desactiva.
   - *Solución:* Implementar `DongleDriver` usando los endpoints documentados (`0xFF59` command page y `0xFF60` data page con reportes de 32 bytes y checksum).
   - *Funciones posibles sobre 2.4G:*
@@ -39,7 +39,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
     - Ajuste de reposo (*sleep*) y modo juego.
   - *Prioridad:* **Alta (P1)**
 
-- [ ] **EP2-2: Notificaciones de batería baja del sistema** 🟡 núcleo ✅ 2026-12-12; cableado UI pendiente de EP2-1 — `BatteryAlertMonitor` (umbral 15 %, histéresis 5 %, disparo único con re-armado, tests con polls scriptados). Cableado en la app (2026-12-12): `KeyboardControl` sondea la batería por el dongle cada 60 s alimentando el nivel en vivo de la app; por debajo del 15 % hay aviso persistente en el menú de barra y un toast (re-armado al 20 %). Pendiente solo la validación física de la consulta de batería 2.4G.
+- [x] **EP2-2: Notificaciones de batería baja del sistema** ✅ 2026-12-12 — `BatteryAlertMonitor` (umbral 15 %, histéresis 5 %, disparo único con re-armado, tests con polls scriptados) cableado en la app: sondeo por el dongle cada 60 s, aviso persistente en menú de barra + toast por debajo del 15 %. La consulta de batería 2.4G está validada en hardware (91 %); el disparo concreto <15 % no se observó en físico durante la prueba (batería alta), lógica cubierta por tests.
   - *Solución:* Monitor en segundo plano vía menú de barra de macOS con alerta al descender del 15% de batería.
   - *Prioridad:* **Baja (P3)**
 

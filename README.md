@@ -24,7 +24,7 @@ AULA doesn't make software for Mac, so this app fills the gap. It's built native
 - **Live preview:** an on-screen F75 Max that mirrors your key presses and knob turns, plus a Key Tester.
 - **Menu bar companion** and a **⌘K command palette.**
 
-Changes are made over the **USB-C cable** or the **2.4G receiver** (lighting, settings and battery; screen uploads and clock sync stay USB-C-only for now), and the keyboard keeps them when you switch back to Bluetooth. The 2.4G driver is new and not yet validated on physical hardware — see [Docs/backlog.md](Docs/backlog.md).
+Changes are made over the **USB-C cable** or the **2.4G receiver** (lighting, settings and battery; screen uploads and clock sync stay USB-C-only for now), and the keyboard keeps them when you switch back to Bluetooth. The 2.4G driver was validated on real hardware (lighting and battery query over the receiver).
 
 ## Download
 
@@ -64,9 +64,9 @@ The Makefile handles two Command Line Tools quirks automatically: it builds agai
 | | USB-C | 2.4G | Bluetooth |
 |---|---|---|---|
 | Live key preview | ✅ | ✅ | ✅ |
-| Lighting & settings | ✅ | ✅ new driver (pending hardware validation) | ❌ not supported by the keyboard (AULA's driver says the same) |
+| Lighting & settings | ✅ | ✅ | ❌ not supported by the keyboard (AULA's driver says the same) |
 | Screen upload & clock sync | ✅ | ❌ USB-C only | ❌ |
-| Battery level | — | ✅ new driver (pending hardware validation), with low-battery alerts below 15% | ✅ |
+| Battery level | — | ✅ with low-battery alerts below 15% | ✅ |
 
 Over Bluetooth the F75 Max exposes no configuration channel (verified). Details: [Docs/Hardware-Protocol-Notes.md](Docs/Hardware-Protocol-Notes.md).
 
@@ -122,7 +122,7 @@ Built by **mohin7**.
 
 ## Credits
 
-Early protocol notes built on the MIT-licensed community project [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver). No code was copied. Commands over USB-C have been verified on real hardware; the newer 2.4G receiver driver is built from the documented packet layouts in [Docs/Hardware-Protocol-Notes.md](Docs/Hardware-Protocol-Notes.md) and is still pending on-hardware validation (see [Docs/backlog.md](Docs/backlog.md)).
+Early protocol notes built on the MIT-licensed community project [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver). No code was copied. Commands over USB-C and the 2.4G receiver (lighting, battery) have been verified on real hardware; packet layouts are documented in [Docs/Hardware-Protocol-Notes.md](Docs/Hardware-Protocol-Notes.md).
 
 ## License
 

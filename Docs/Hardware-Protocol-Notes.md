@@ -68,9 +68,9 @@ Sleep: 0 = never, 1 = 1 min, 2 = 5 min, 3 = 30 min. Response level: 1–5.
 ### Screen upload ✅
 `04 18` (ack) → `04 72 <slot> … [8..9]=chunkCount LE` (ack) → 4096-byte output reports on `0xFF68`, each acknowledged by an input report → `04 02` (ack). About 145 ms per chunk.
 
-## From community reverse-engineering (not yet verified here)
+## From community reverse-engineering (lighting + battery now verified here)
 
-Source: [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver) (MIT). We reuse **facts** (IDs, byte layouts) and no code. Each packet builder gets verified with a hardware capture before release.
+Source: [VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver) (MIT). We reuse **facts** (IDs, byte layouts) and no code. Each packet builder gets verified with a hardware capture before release. Update 2026-12-12: AULA Studio's own 2.4G driver (`AulaDongleProtocol` + `DongleKeyboardDriver`, exercised via `aulactl dongle`) was validated on real hardware — RGB commit/set applies lighting and the battery query replies (91% at validation time). Response/sleep/game-mode reports share the same transport and builders but were only confirmed from the app side.
 
 ### IDs and endpoints
 
