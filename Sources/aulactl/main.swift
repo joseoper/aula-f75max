@@ -15,6 +15,10 @@ commands:
               USB-C: write key response time, sleep time (0 never, 1 1min, 2 5min, 3 30min) and key locks
   upload <image-or-gif> [fit|fill|stretch]
               USB-C: upload a picture or animated GIF to the 128x128 screen
+  dongle battery
+              2.4G: query the keyboard battery level through the USB receiver (05AC:024F)
+  dongle rgb <mode> [#RRGGBB] [brightness 1-5] [speed 1-5]
+              2.4G: set a lighting effect through the receiver (hardware validation in progress)
   raw "<hex>" ["<hex>" ...]
               USB-C research: send packets (zero-padded to 64 bytes), reading a reply after each.
               WARNING: sends arbitrary bytes to the keyboard. Never paste commands from untrusted sources.
@@ -108,8 +112,43 @@ func parseHex(_ text: String) -> [UInt8]? {
     return bytes.count == tokens.count ? bytes : nil
 }
 
+func runDongle(_ label: String, _ body: @escaping @Sendable (DongleKeyboardDriver) async throws -> String?) async {
+    let driver = DongleKeyboardDriver()
+    do {
+        let result = try await body(driver)
+        await driver.close()
+        print(result.map { "✓ \(label): \($0)" } ?? "✓ \(label) (no reply)")
+        exit(0)
+    } catch {
+        await driver.close()
+        print("✗ \(label): \(error.localizedDescription)")
+        exit(1)
+    }
+}
+
 switch arguments.first {
 case "endpoints": printEndpoints()
+case "dongle" where arguments.count >= 2 && arguments[1] == "battery":
+    await runDongle("Battery via 2.4G") { driver in
+        try await driver.batteryLevel().map { "\($0)%" }
+    }
+case "dongle" where arguments.count >= 3 && arguments[1] == "rgb":
+    guard let raw = Int(arguments[2]), let mode = LightingMode(rawValue: raw) else {
+        print("rgb mode must be 0-19, got: \(arguments[2])")
+        exit(2)
+    }
+    let colorArg = arguments.dropFirst(3).first { $0.hasPrefix("#") }
+    let levels = arguments.dropFirst(3).filter { !$0.hasPrefix("#") }.compactMap { Int($0) }
+    let settings = LightingSettings(
+        mode: mode,
+        color: colorArg.flatMap(LEDColor.init(hex:)) ?? LEDColor(rgb: 0xFF0000),
+        brightness: levels.first ?? 5,
+        speed: levels.dropFirst().first ?? 3
+    )
+    await runDongle("Lighting mode \(raw) via 2.4G") { driver in
+        try await driver.applyLighting(settings)
+        return nil
+    }
 case "keys": streamKeys()
 case "clock":
     let twelveHour = flags.contains("--12h")
