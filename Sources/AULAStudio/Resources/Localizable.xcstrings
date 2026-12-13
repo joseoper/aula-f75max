@@ -2401,18 +2401,18 @@
         }
       }
     },
-    "Mis GIFs": {
+    "My GIFs": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mis GIFs"
+            "value": "My GIFs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mis GIF"
+            "value": "Mis GIFs"
           }
         }
       }

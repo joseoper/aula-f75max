@@ -295,7 +295,7 @@ struct DisplayView: View {
     private var libraryPanel: some View {
         StudioCard(padding: Spacing.lg) {
             VStack(alignment: .leading, spacing: Spacing.md) {
-                SectionHeader(String(localized: "Mis GIFs", bundle: .module), subtitle: String(localized: "Imported images and GIFs, stored on this Mac", bundle: .module)) {
+                SectionHeader(String(localized: "My GIFs", bundle: .module), subtitle: String(localized: "Imported images and GIFs, stored on this Mac", bundle: .module)) {
                     HStack(spacing: Spacing.xs) {
                         Button(favoritesOnly ? "Show all" : "Favourites only") {
                             favoritesOnly.toggle()
