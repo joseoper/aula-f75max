@@ -344,6 +344,19 @@ Checklist (the repo rule: *no raw byte arrays in feature code*):
   on-board keymap, BLE FEE0/FEE1, lighting read-back…) live in
   [Hardware-Protocol-Notes.md](Hardware-Protocol-Notes.md#open-questions--phase-4-capture-plan).
 
+## Operating the keyboard through an agent
+
+Any AI coding agent working on this machine can operate the keyboard
+end-to-end through `aulactl` — no GUI, launch agents, or resident
+processes. [`AGENTS.md`](../AGENTS.md) (repo root) is the canonical
+instruction file: intent→command map («pon este GIF» →
+`aulactl screen <path>`, «¿qué batería tengo?» → `aulactl battery`,
+lighting/settings/profiles/widget commands), link detection
+(`aulactl status`), wired-only features (screen, clock), the
+persisted-vs-read-back honesty rule, and troubleshooting. New
+agent-facing capabilities should be added as typed `aulactl`
+commands and registered in `AGENTS.md` in the same change.
+
 ## Documentation index
 
 | Doc | What it covers |
@@ -357,3 +370,4 @@ Checklist (the repo rule: *no raw byte arrays in feature code*):
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | PR expectations and legal ground rules (no vendor files/code/secrets, no firmware flashing) |
 | [SECURITY.md](../SECURITY.md) | Security policy / private reporting |
 | [CHANGELOG.md](../CHANGELOG.md) | Release history |
+| [AGENTS.md](../AGENTS.md) | Agent operation instructions (intent→command map, safety rules) |
