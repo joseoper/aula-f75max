@@ -1,5 +1,7 @@
 # Backlog de Producto: AULA Studio (KeyboardAULA)
 
+> ✅ **Backlog completado el 2026-12-12 (13/13).** Última validación de hardware (2.4G) esa misma fecha. Ver [Development.md](Development.md) y el registro en [Hardware-Protocol-Notes.md](Hardware-Protocol-Notes.md).
+
 Backlog unificado para el soporte y evolución de la aplicación nativa macOS para teclados **AULA F75Max** (y modelos afines con pantalla TFT 128×128).
 
 ---
@@ -47,7 +49,7 @@ Backlog unificado para el soporte y evolución de la aplicación nativa macOS pa
 
 ## 🎨 Épica 3: Interfaz de Usuario y Localización (UI / UX)
 
-- [x] **EP3-1: Localización completa al Español** ✅ 2026-12-12 — catálogos `.xcstrings` en/es: AULAStudio 333 claves, AulaKit 70, AulaDesignSystem 14; literales SwiftUI verificados contra `.stringsdata` del compilador. Fuera de alcance deliberado: CLI `aulactl`, nombres técnicos `HIDUsage` y glifos en pantalla del teclado.
+- [x] **EP3-1: Localización completa al Español** ✅ 2026-12-12 — catálogos `.xcstrings` en/es: AULAStudio 340 claves, AulaKit 70, AulaDesignSystem 14; literales SwiftUI verificados contra `.stringsdata` del compilador. Fuera de alcance deliberado: CLI `aulactl`, nombres técnicos `HIDUsage` y glifos en pantalla del teclado.
   - *Problema:* Toda la interfaz y cadenas de estado están en inglés.
   - *Solución:* Sistema de localización `.xcstrings` / strings nativas con soporte para Español e Inglés.
   - *Prioridad:* **Alta (P1)**

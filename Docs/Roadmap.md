@@ -5,15 +5,17 @@
 | 1 | UX architecture, IA, flows, components, tokens, wireframes | ✅ `Docs/01-UX-Architecture.md` |
 | 2 | SwiftUI design system | ✅ `Sources/AulaDesignSystem` |
 | 3 | Keyboard visualization | ✅ `KeyboardStage`, `LEDLightView`, `DisplayScreenPreview`, Key Tester |
-| 4 | USB/2.4G HID communication | ✅ USB-C transport with the verified handshake and ack checks, plus Bluetooth GATT battery and firmware. 2.4G receiver still to do. |
+| 4 | USB/2.4G HID communication | ✅ USB-C transport with the verified handshake and ack checks, Bluetooth GATT battery and firmware, and the 2.4G receiver driver — lighting and battery validated on hardware 2026-12-12 (see validation log in `Docs/Hardware-Protocol-Notes.md`). |
 | 5 | RGB engine (device writes, per-key editor, timeline) | 🟡 All 20 firmware effects write to the keyboard. Per-key and real-time streaming (`04 20`) are decoded but not built. |
-| 6 | Display engine (RGB565 encoder, upload, widgets, pixel editor) | 🟡 Image and GIF upload verified (251 frames, 2009/2009 chunks acknowledged). Widgets and pixel editor to do. |
+| 6 | Display engine (RGB565 encoder, upload, widgets, pixel editor) | ✅ Image and GIF upload verified (251 frames, 2009/2009 chunks acknowledged), >255-frame downsampling, pan & zoom crop editor, GIF library/favourites, playback speed, system widget + watchfaces panel shipped. |
 | 7 | Keymap and macro engine | ⏳ Mac-side first. On-board needs protocol capture. |
 | 8 | Firmware updater | ⛔ Blocked on vendor firmware images and DFU docs |
-| 9 | Settings persistence, profiles, per-app switching, automations | 🟡 Keyboard settings (response, sleep, Win/Alt+F4/Alt+Tab locks, Fn switch) and clock sync with auto-sync work. Profiles to do. |
+| 9 | Settings persistence, profiles, per-app switching, automations | 🟡 Keyboard settings (response, sleep, Win/Alt+F4/Alt+Tab locks, Fn switch), clock sync with auto-sync, and persistent profiles (lighting + settings + display) shipped. Per-app switching and automations to do. |
 | 10 | Performance, tests, signing, notarization, DMG | ⏳ |
 
-## Phase 4 plan (next)
+## Phase 4 plan (completed 2026-12-12)
+
+Implemented as `WiredKeyboardDriver` + `DongleKeyboardDriver` with typed packet builders and golden-byte tests, selected by connection kind inside `KeyboardControl`; battery polling over 2.4G runs every 60 s; `aulactl dongle battery|rgb` covered hardware verification. Remaining capture items live in `Hardware-Protocol-Notes.md`.
 
 1. `HIDTransport` actor: opens an endpoint, serializes SET/GET_REPORT, sets timeouts, handles disconnects, and logs reports in developer mode.
 2. `AulaProtocol` packet builders (pure, golden-byte tested): checksum, RGB set/commit, response/sleep/game mode, battery query, clock sync, display header.

@@ -18,7 +18,7 @@ commands:
   dongle battery
               2.4G: query the keyboard battery level through the USB receiver (05AC:024F)
   dongle rgb <mode> [#RRGGBB] [brightness 1-5] [speed 1-5]
-              2.4G: set a lighting effect through the receiver (hardware validation in progress)
+              2.4G: set a lighting effect through the receiver (validated on hardware 2026-12-12)
   raw "<hex>" ["<hex>" ...]
               USB-C research: send packets (zero-padded to 64 bytes), reading a reply after each.
               WARNING: sends arbitrary bytes to the keyboard. Never paste commands from untrusted sources.

@@ -111,7 +111,7 @@ Docs/                         Phase docs, protocol notes, roadmap
 
 ## Contributing
 
-Contributions are welcome, especially testing on other AULA keyboards. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first; it includes the legal ground rules (no vendor files and no decompiled code). Report security issues privately as described in [SECURITY.md](SECURITY.md).
+Contributions are welcome, especially testing on other AULA keyboards. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first; it includes the legal ground rules (no vendor files and no decompiled code). For targets, build/test commands, the hardware-validation workflow and persistence/localization maps, see [Docs/Development.md](Docs/Development.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## Author
 

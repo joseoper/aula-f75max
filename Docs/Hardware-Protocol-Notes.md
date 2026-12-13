@@ -124,6 +124,20 @@ Response levels over 2.4G: 1 ≈ 5–6 ms, 2 ≈ 7–9 ms, 3 ≈ 10–12 ms, 4 �
 
 0 Off · 1 Static · 2 SingleOn · 3 SingleOff · 4 Glittering · 5 Falling · 6 Colourful · 7 Breath · 8 Spectrum · 9 Outward · 10 Scrolling · 11 Rolling · 12 Rotating · 13 Explode · 14 Launch · 15 Ripples · 16 Flowing · 17 Pulsating · 18 Tilt · 19 Shuttle
 
+## Hardware validation log
+
+### 2026-12-12 — 2.4G dongle (lighting + battery) ✅
+
+Validated on the real keyboard through AULA Studio's own driver (`AulaDongleProtocol` + `DongleKeyboardDriver`):
+
+- `aulactl dongle battery` → reply **91%**. Validates the `20 01 …` battery query sent as a 32-byte output report on the data page (`0xFF60`) with checksum in byte 31, and the input reply `20 01 ?? percent` collected by the transport listening on the `0xFF59`/`0xFF60` pages.
+- `aulactl dongle rgb 1 '#FF0000' 5 3` → **static red applied on the keyboard**. Validates the RGB commit report (`[0]=0x0F`, sent first) plus the RGB set layout, including `[17]=AA` / `[18]=55` and the byte-31 checksum.
+- Also validated by the owner in the app after `make open`: the **Lighting** tab applies through the 2.4G route and the **Dashboard** shows the battery level.
+
+Still **not** observed on hardware: the response/sleep/game-mode reports firing over 2.4G (same transport and builders, but no physical confirmation yet), the <15% low-battery alert actually triggering (battery was high during validation; the logic is covered by tests), and any display-over-2.4G or clock-over-2.4G behaviour — undocumented, not implemented; both stay USB-C only.
+
+Known unconfirmed assumptions in the dongle driver: the **35 ms send pacing** borrowed from the wired driver; the battery reply **may arrive on either `0xFF59` or `0xFF60`** (the transport listens to both); and `GameModeSettings.enabled` derived as **“any lock on”** — there is no standalone game-mode toggle in `KeyboardSettings`.
+
 ## Open questions → Phase 4 capture plan
 
 1. Lighting read-back over USB-C. Battery over USB-C?

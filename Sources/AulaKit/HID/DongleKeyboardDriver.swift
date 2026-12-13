@@ -101,7 +101,10 @@ public actor DongleKeyboardDriver {
 /// Real transport over the receiver's HID interfaces: 32-byte output reports go to
 /// the data page (0xFF60); input reports (battery reply) are collected from whichever
 /// of the data/command pages (0xFF60/0xFF59) delivers them, since the notes do not
-/// say which interface replies arrive on. Unverified on hardware — see the driver docs.
+/// say which interface replies arrive on. Lighting and battery were validated
+/// on hardware 2026-12-12 (see the validation log in
+/// Docs/Hardware-Protocol-Notes.md); response/sleep/game-mode reports share
+/// this transport but have not yet been observed firing.
 private final class IOHIDDongleTransport: DongleTransport, @unchecked Sendable {
     /// One open interface plus the buffer its input callback writes into.
     private final class Channel: @unchecked Sendable {
