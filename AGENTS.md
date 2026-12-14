@@ -17,7 +17,7 @@ de forma breve.
   lo leído del dispositivo de lo persistido por la app; respeta esa distinción.
 - Si algo no está enchufado o no responde: ejecuta `aulactl endpoints`, pega
   la salida relevante y explica qué falta. No reintentes escrituras a ciegas.
-- Repo: `/Users/joseghs/PROJECTS/keyboardaula`. Binario: `./.build/debug/aulactl`
+- Repo: `/Users/joseghs/Projects/02-apps-macos/keyboardaula`. Binario: `./.build/debug/aulactl`
   (reconstruye con `swift build --product aulactl` si está obsoleto).
 
 ## Primero: ¿qué enlace hay?
