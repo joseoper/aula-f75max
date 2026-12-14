@@ -38,6 +38,12 @@ public actor WiredKeyboardDriver {
     /// Pause before every SET_REPORT and before reading an acknowledgement.
     /// 35 ms is the delay the keyboard needs between commands.
     private let sendInterval: Duration
+    /// Pause between display-upload chunks, after each acknowledgement.
+    /// The per-chunk ACK only proves USB receipt; without a breather the
+    /// keyboard silently drops chunks while its buffer drains (observed on
+    /// hardware 2026-12-13: large uploads displayed with corrupted bands
+    /// filled by the previous upload's leftover bytes, despite full ACKs).
+    private let chunkInterval: Duration
     /// Protocol research: read a reply after every packet, whatever the step says.
     private let alwaysExchange: Bool
     /// Protocol research: called with each packet sent (`sent == true`) and each reply.
@@ -45,10 +51,12 @@ public actor WiredKeyboardDriver {
 
     public init(
         sendInterval: Duration = .milliseconds(35),
+        chunkInterval: Duration = .milliseconds(15),
         alwaysExchange: Bool = false,
         trace: (@Sendable (_ sent: Bool, _ bytes: [UInt8]) -> Void)? = nil
     ) {
         self.sendInterval = sendInterval
+        self.chunkInterval = chunkInterval
         self.alwaysExchange = alwaysExchange
         self.trace = trace
     }
@@ -116,6 +124,9 @@ public actor WiredKeyboardDriver {
                 try setReport(raw, kIOHIDReportTypeOutput, chunk)
                 if await acks.waitForNext(after: before, timeout: .milliseconds(400)) {
                     acknowledged += 1
+                }
+                if chunkInterval > .zero {
+                    try await Task.sleep(for: chunkInterval)
                 }
                 progress(UploadProgress(sentChunks: index + 1, totalChunks: chunkCount))
             }
